@@ -33,3 +33,10 @@ The design is in `docs/DESIGN.md`, built in stages (stages 1, 2a, 2b and 3 are d
 in `js/care.js` (growth in `js/growth.js`, friendship in `js/friends.js`, cards in `js/cards.js`) working in local time; keep them
 free of DOM and three.js so they stay unit-tested (`tests/care.test.mjs`, `tests/growth.test.mjs`, `tests/cards.test.mjs`).
 Never say a blob "died": it "floats off to find a new home" (poof).
+
+## Hosting
+
+The game is published to GitHub Pages by `.github/workflows/pages.yml` on every push to `main`
+(`https://canaroo.github.io/squishy-blobs/`). Work lands on `main` through a pull request. Keep all
+asset paths relative (no leading `/`), because the site lives in the `/squishy-blobs/` sub-folder.
+Netlify is kept for now but is no longer the main host.

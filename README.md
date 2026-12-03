@@ -113,6 +113,16 @@ npm test     # care unit tests, then a headless Chromium run: squish every blob,
 
 Screenshots from the run land in `tests/out/`.
 
+## Hosting
+
+- **GitHub Pages:** `.github/workflows/pages.yml` runs the unit tests, then publishes the game files
+  (`index.html`, `css`, `js`, `assets`, `vendor`) on every push to `main`. One-time setup: the repo
+  must be public (or on GitHub Pro), and Settings → Pages → Source must be "GitHub Actions". The
+  site is at `https://canaroo.github.io/squishy-blobs/`. All paths are relative, so it works in
+  that sub-folder.
+- **Netlify** (`netlify.toml`, squishy-blobs.netlify.app) is still up while the GitHub version is
+  checked, and can be retired after that.
+
 ## Credits
 
 See [CREDITS.md](CREDITS.md).
