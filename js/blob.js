@@ -186,8 +186,12 @@ function makeEye(sparkle) {
     bar.rotation.z = -s * 0.62;
     squint.add(bar);
   }
-  eye.add(open, happy, squint);
-  return { eye, open, pupil, happy, squint, look: new THREE.Vector2() };
+  const closed = new THREE.Mesh(G.arc, M.black); // sleeping: a soft '‿'
+  closed.rotation.z = Math.PI;
+  closed.scale.set(1, 0.6, 1);
+  closed.position.z = 0.15;
+  eye.add(open, happy, squint, closed);
+  return { eye, open, pupil, happy, squint, closed, look: new THREE.Vector2() };
 }
 
 function makeMouth() {
@@ -219,6 +223,8 @@ function makeMouth() {
   v.tongue.add(ts, tt);
   v.small = new THREE.Mesh(G.smallArc, M.black);
   v.small.rotation.z = Math.PI;
+  v.frown = new THREE.Mesh(G.smallArc, M.black); // '∩'
+  v.frown.position.y = -0.2;
   for (const k in v) g.add(v[k]);
   return { group: g, v };
 }
@@ -314,6 +320,9 @@ export class Blob {
     this.inflateTarget = 1;
     this.hs = 1; // plastic height (mochi stays flat after a splat)
     this.breathe = 0.012;
+    // Set every frame by the game from the care rules.
+    this.care = { asleep: false, sleepy: false, hungry: false, sad: false, pale: 0 };
+    this.chewT = 0;
     this.st = 0;
     this.stDir = new THREE.Vector3(0, 1, 0);
     this.Mx = new THREE.Matrix3();
@@ -423,6 +432,19 @@ export class Blob {
     return this.world.blobs.some((o) => o !== this && o.type === this.type);
   }
 
+  // Resting face that follows the care state (asleep, sleepy, sad).
+  careExpr() {
+    const c = this.care;
+    if (c.asleep) return { eyes: 'closed', mouth: 'small', blush: this.baseExpr.blush };
+    if (c.sleepy) return { ...this.baseExpr, eyes: 'sleepy', mouth: 'small' };
+    if (c.sad) return { ...this.baseExpr, eyes: 'open', mouth: 'frown', blush: 0 };
+    return this.baseExpr;
+  }
+
+  chew(dur = 1.2) {
+    this.chewT = dur;
+  }
+
   setExpr(e, dur) {
     this.expr = { ...this.baseExpr, ...e };
     this.exprT = dur;
@@ -507,7 +529,7 @@ export class Blob {
     if (c.z > zMax) a.z -= wallK * (c.z - zMax) + (v.z > 0 ? wallC * v.z : 0);
     if (c.y > 7) a.y -= 40 * (c.y - 7);
 
-    T.force?.(this, a, dt);
+    if (!this.care.asleep) T.force?.(this, a, dt);
 
     // inertia: the skin feels sudden changes in the body's (non-gravity) acceleration
     this.aLow.lerp(a, 1 - Math.exp(-dt / 0.1));
@@ -784,10 +806,14 @@ export class Blob {
     this.age += dt;
     this.landCool -= dt;
     this.spawnT = Math.min(1, this.spawnT + dt * 2.5);
-    this.type.idle?.(this, dt, t);
+    if (!this.care.asleep) this.type.idle?.(this, dt, t);
     const T = this.type;
     if (T.plastic) this.hs += (1 - this.hs) * dt * T.recover;
-    const target = this.inflateTarget * (1 + Math.sin(t * 2.2 + this.R * 9) * this.breathe);
+    const target = this.inflateTarget * (this.care.asleep
+      ? 1 + Math.sin(t * 1.2 + this.R * 9) * 0.035 // slow sleepy breathing
+      : 1 + Math.sin(t * 2.2 + this.R * 9) * this.breathe);
+    const pale = this.care.pale;
+    this.mesh.material.color.setRGB(1 - pale * 0.22, 1 - pale * 0.24, 1 - pale * 0.14);
     this.inflate += (target - this.inflate) * Math.min(1, dt * (this.zoom > 0 ? 6 : 9));
     if (this.spawnT < 1) this.inflate = Math.min(this.inflate, 0.35 + this.spawnT * 0.65);
     for (const g of this.grabs) {
@@ -825,7 +851,7 @@ export class Blob {
       this.exprT -= dt;
       if (this.exprT <= 0) this.expr = { ...this.baseExpr };
     }
-    const e = this.expr;
+    const e = this.exprT > 0 ? this.expr : this.careExpr();
     this.blinkT -= dt;
     if (this.blinkT < 0) { this.blink = 0; this.blinkT = rnd(2, 5); }
     this.blink = Math.min(1, this.blink + dt * 9);
@@ -849,9 +875,11 @@ export class Blob {
       let size = eyeR;
       if (this.type.face.derp) size *= k === 0 ? 1.18 : 0.85;
       const wide = e.eyes === 'wide' ? 1.25 : 1;
-      const blinkY = e.eyes === 'open' || e.eyes === 'wide' ? this.blink : 1;
+      const lid = e.eyes === 'sleepy' ? 0.4 + Math.sin(t * 1.3) * 0.12 : 1;
+      const blinkY = e.eyes === 'open' || e.eyes === 'wide' || e.eyes === 'sleepy' ? this.blink * lid : 1;
       E.eye.scale.set(size * wide, size * wide * blinkY * (0.75 + 0.25 * sq), size);
-      E.open.visible = e.eyes === 'open' || e.eyes === 'wide';
+      E.open.visible = e.eyes === 'open' || e.eyes === 'wide' || e.eyes === 'sleepy';
+      E.closed.visible = e.eyes === 'closed';
       E.happy.visible = e.eyes === 'happy';
       E.squint.visible = e.eyes === 'squint';
       E.squint.rotation.z = k === 0 ? 0 : Math.PI; // '>' and '<'
@@ -875,7 +903,12 @@ export class Blob {
     mg.quaternion.setFromUnitVectors(Z, _n);
     const ms = this.R * 0.17;
     mg.scale.set(ms * (1.1 / Math.sqrt(sq)), ms * (0.7 + 0.3 * sq), ms);
-    for (const key in this.mouth.v) this.mouth.v[key].visible = key === e.mouth;
+    let mouth = e.mouth;
+    if (this.chewT > 0) {
+      this.chewT -= dt;
+      mouth = Math.floor(t * 9) % 2 ? 'o' : 'small';
+    }
+    for (const key in this.mouth.v) this.mouth.v[key].visible = key === mouth;
 
     const blush = e.blush ?? this.baseExpr.blush;
     k = 0;

@@ -5,10 +5,13 @@ in `index.html`; don't add a bundler or npm dependencies without asking.
 
 ## Testing before a push
 
-`npm test` runs `tests/smoke.mjs` in headless Chromium (Playwright is preinstalled in cloud
-sessions) at iPhone 13 size. It plays the unwrap flow, then pokes, squeezes, drags and flings every
-blob type and checks the soft bodies stay finite, inside the playpen and within their stretch
-limits. It takes about 2 minutes. Look at the screenshots in `tests/out/` after visual changes.
+`npm test` runs the care unit tests (`tests/care.test.mjs`, seconds) and then `tests/smoke.mjs` in
+headless Chromium (Playwright is preinstalled in cloud sessions) at iPhone 13 size. The browser run
+pokes, squeezes, drags and flings every blob type and checks the soft bodies stay finite, inside
+the playpen and within their stretch limits, then plays a care run on a fake clock (hatch, feed,
+bedtime, next morning, reload, three strikes, start over). It takes about 3 minutes. For care-logic
+changes, also run the unit tests under a few time zones, e.g. `TZ=Pacific/Auckland node --test
+tests/care.test.mjs`. Look at the screenshots in `tests/out/` after visual changes.
 
 A failing run must be fixed before pushing.
 
@@ -22,3 +25,9 @@ test after raising `k` or `wave`.
 
 Only CC0 or MIT assets. Record anything new in `CREDITS.md`. kenney.nl and polyhaven.com are
 blocked from cloud sessions; Kenney's GitHub starter kits (raw.githubusercontent.com) work.
+
+## Care game
+
+The design is in `docs/DESIGN.md`, built in stages (stage 1 is done). Care rules are pure functions
+in `js/care.js` working in local time; keep them free of DOM and three.js so they stay unit-tested.
+Never say a blob "died": it "floats off to find a new home" (poof).

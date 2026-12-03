@@ -177,6 +177,46 @@ export const sfx = {
     [523, 659, 784, 1047].forEach((f, i) => osc('triangle', f, f, t + i * 0.08, 0.35, 0.18));
     osc('sine', 1047, 1047, t + 0.32, 0.6, 0.12);
   },
+  chomp(p = 1) {
+    if (!gate('chomp', 110)) return;
+    const t = ctx.currentTime;
+    noise(t, 0.07, 0.3, 'bandpass', 900 * p, 500 * p, 2);
+    osc('sine', 300 * p, 160 * p, t, 0.08, 0.3);
+  },
+  yawn(p = 1) {
+    if (!gate('yawn', 1500)) return;
+    const t = ctx.currentTime;
+    osc('sine', 420 * p, 520 * p, t, 0.35, 0.18);
+    osc('sine', 520 * p, 220 * p, t + 0.3, 0.7, 0.2);
+    noise(t, 0.9, 0.05, 'lowpass', 900, 300);
+  },
+  snore(p = 1) {
+    if (!gate('snore', 1200)) return;
+    const t = ctx.currentTime;
+    noise(t, 0.9, 0.08, 'lowpass', 260 * p, 120 * p, 3);
+    osc('sine', 90 * p, 70 * p, t, 0.9, 0.06);
+  },
+  rumble() {
+    if (!gate('rumble', 2500)) return;
+    const t = ctx.currentTime;
+    for (let i = 0; i < 3; i++) osc('sine', 70 + Math.random() * 20, 50, t + i * 0.13, 0.16, 0.35);
+  },
+  bleh(p = 1) {
+    if (!gate('bleh', 400)) return;
+    const t = ctx.currentTime;
+    osc('sawtooth', 260 * p, 150 * p, t, 0.35, 0.07);
+    osc('square', 180 * p, 120 * p, t, 0.35, 0.04);
+  },
+  aww(p = 1) {
+    if (!gate('aww', 800)) return;
+    const t = ctx.currentTime;
+    osc('triangle', 520 * p, 330 * p, t, 0.6, 0.18);
+  },
+  chime() {
+    if (!gate('chime', 600)) return;
+    const t = ctx.currentTime;
+    [880, 1175].forEach((f, i) => osc('sine', f, f, t + i * 0.12, 0.5, 0.15));
+  },
   whoosh() {
     if (!gate('whoosh', 150)) return;
     noise(ctx.currentTime, 0.35, 0.18, 'bandpass', 400, 1800, 1.5);

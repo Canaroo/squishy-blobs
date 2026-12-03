@@ -325,11 +325,11 @@ A perfect run takes about 10 days, played in short check-ins (about 4 a day).
 
 ## 12. Fast mode (testing)
 
-Tap the 🎁 on the title screen **5 times** to open a hidden debug panel:
+Tap the 🥚 on the title screen **5 times** (or open the page with `?debug`) to open a hidden test panel:
 
 - **Speed:** ×1 / ×60 (1 day = 24 min) / ×144 (1 day = 10 min)
 - **Jump to:** next meal, bedtime, next morning
-- **Cheats:** +1 heart, +1 strike, heal strikes, skip to day 4, hatch Bestie now
+- **Cheats:** +1 strike, heal strikes (stage 1); +1 heart, skip to day 4, hatch Bestie now (stage 2)
 - **Reset save**
 
 Hidden from normal players, and settings are saved separately from the game.

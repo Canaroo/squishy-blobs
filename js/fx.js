@@ -81,7 +81,22 @@ export class FX {
     this.sparkleP = new Particles(scene, new THREE.OctahedronGeometry(0.045),
       new THREE.MeshBasicMaterial({ toneMapped: false }), 200);
     this.debris = [];
+    this.puffs = [];
+    this.puffGeo = new THREE.SphereGeometry(1, 16, 12);
     this.coinProto = null;
+  }
+
+  // Soft cartoon smoke: a cluster of pale spheres that swell and fade.
+  smoke(origin, n = 14) {
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(this.puffGeo, new THREE.MeshStandardMaterial({
+        color: i % 3 ? 0xf4eef8 : 0xd9cfe6, roughness: 1, transparent: true, opacity: 0.95, depthWrite: false,
+      }));
+      m.position.set(origin.x + rnd(-0.3, 0.3), origin.y + rnd(-0.3, 0.4), origin.z + rnd(-0.3, 0.3));
+      const v = new THREE.Vector3(m.position.x - origin.x, rnd(0.6, 1.4), m.position.z - origin.z).multiplyScalar(1.6);
+      this.scene.add(m);
+      this.puffs.push({ m, v, life: rnd(0.7, 1.1), max: 0, size: rnd(0.18, 0.32) });
+    }
   }
 
   confetti(origin, n = 140) {
@@ -128,6 +143,16 @@ export class FX {
   }
 
   update(dt) {
+    for (let i = this.puffs.length - 1; i >= 0; i--) {
+      const p = this.puffs[i];
+      p.max += dt;
+      p.m.position.addScaledVector(p.v, dt);
+      p.v.multiplyScalar(Math.exp(-3 * dt));
+      const k = p.max / p.life;
+      p.m.scale.setScalar(p.size * (1 + k * 1.6));
+      p.m.material.opacity = 0.95 * (1 - k);
+      if (k >= 1) { this.scene.remove(p.m); p.m.material.dispose(); this.puffs.splice(i, 1); }
+    }
     this.confettiP.update(dt, 7, 1.6, 4);
     this.sparkleP.update(dt, 4, 2.5, 0);
     for (let i = this.debris.length - 1; i >= 0; i--) {

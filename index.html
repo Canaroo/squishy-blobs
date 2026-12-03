@@ -22,14 +22,34 @@
   <canvas id="game"></canvas>
 
   <div id="hint"></div>
+  <div id="clockPill"></div>
   <button id="mute" aria-label="Sound on or off">🔊</button>
-  <button id="newBox">🎁 New box</button>
+  <div id="floats"></div>
 
-  <div id="card" role="dialog" aria-live="polite">
-    <div class="species"></div>
-    <div class="name"></div>
-    <p class="blurb"></p>
-    <p class="tip"></p>
+  <div id="tray" aria-label="Treats"></div>
+  <div id="actions">
+    <button id="feedBtn" aria-label="Feed">🍓<small>Feed</small></button>
+    <button id="sleepBtn" aria-label="Sleep">🌙<small>Sleep</small></button>
+  </div>
+  <div id="bar" role="button" aria-label="Blob card">
+    <div class="barTop">
+      <span id="barName"></span>
+      <span id="barStrikes" aria-label="Strikes"></span>
+      <span class="chev">⌃</span>
+    </div>
+    <div id="barLine"></div>
+    <div id="sheet"></div>
+  </div>
+
+  <div id="dialog" role="dialog">
+    <div class="box"><h2></h2><ul></ul><button></button></div>
+  </div>
+
+  <div id="debug">
+    <div class="row"><b>Test panel</b> <span class="time"></span> <button data-dbg="close">✕</button></div>
+    <div class="row"><button data-dbg="x1">×1</button><button data-dbg="x60">×60</button><button data-dbg="x144">×144</button></div>
+    <div class="row"><button data-dbg="meal">Next meal</button><button data-dbg="bed">Bedtime</button><button data-dbg="morning">Morning</button></div>
+    <div class="row"><button data-dbg="strike">+ Strike</button><button data-dbg="heal">Heal</button><button data-dbg="reset">Reset all</button></div>
   </div>
 
   <div id="title">
@@ -37,9 +57,9 @@
       <span style="--c:#ff3d8b">S</span><span style="--c:#ffb300">q</span><span style="--c:#3ee0b0">u</span><span style="--c:#38b6ff">i</span><span style="--c:#b28bff">s</span><span style="--c:#ff6b4a">h</span><span style="--c:#5cf24a">y</span>
       <br><span class="small">Blobs</span>
     </div>
-    <div class="gift">🎁</div>
+    <div class="gift" id="debugEgg">🥚</div>
     <div class="go">Tap to start</div>
-    <div class="note">Sound on · tilt & shake your phone</div>
+    <div class="note">Pick an egg · look after your blob each day</div>
   </div>
 
   <script type="module" src="js/main.js"></script>
