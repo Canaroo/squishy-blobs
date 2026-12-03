@@ -3,7 +3,8 @@
 A tiny, phone-first 3D care game: pick one of three eggs, tap it open, and raise the squishy blob
 inside on a cozy farm ranch, on your phone's real clock (three meals a day and a bedtime). The
 full plan is in [docs/DESIGN.md](docs/DESIGN.md); **stage 1** (one blob, meals, sleep, strikes,
-saving) and **stage 2a** (the ranch, beds, unlockable toys, reset) are built. Every blob is a
+saving), **stage 2a** (the ranch, beds, unlockable toys, reset) and **stage 2b** (growing up,
+traits, a second blob on day 4, friendship hearts and the Bestie) are built. Every blob is a
 real-time soft body, so it squashes into the floor, ripples when poked, stretches when dragged,
 dents when squeezed, and wobbles when flung. Each of the eight blobs has its own squish personality.
 
@@ -24,7 +25,8 @@ dependencies: three.js is vendored in `vendor/three`.
 | Drag the blob onto its bed | Also tucks it in |
 | Toy bar (bottom left) | 🪵 stick to poke and throw (they fetch), then 🔴 bouncy balls, ❄️ freeze ray, 🪶 tickle feather, unlocked by great days of care |
 | 🔄 (top right) | Start over (asks first) |
-| Tap the bottom card | Opens the blob card: special, does, likes, dislikes, sleep, mood, strikes |
+| Tap the bottom card | Opens the blob card: special, likes, sleep, mood, strikes, growth, quirks, traits, friendship |
+| Tap a name chip, or a blob | With two or three blobs, switches the card to that blob |
 | Tap a blob | Poke: it dents, ripples and reacts |
 | Press & hold | Squeeze: a dent grows under your finger |
 | Drag | Stretch it and pull it around |
@@ -42,8 +44,14 @@ dependencies: three.js is vendored in `vendor/three`.
   three new eggs appear.
 - Time keeps going while the app is closed; you get a "while you were away" summary.
 - Each great day (every meal and bedtime met) can bring a present with a new toy.
+- Each morning after a good day (all checkpoints, or all but one) your blob grows: bigger,
+  bouncier, wobblier, and it learns quirks. From day 2 it picks up traits from how you play.
+- On day 4 a shiny present brings a second blob of a new species. Feeding favourites at the same
+  meal, tucking both in on time, letting them play and gentle boops earn friendship hearts (about
+  five days to five). At five hearts a glowing bubble hatches a small Bestie. Three is the most.
 - Hidden test panel: tap the 🥚 on the title 5× (or add `?debug` to the URL) for ×60/×144 speed,
-  jumps to the next meal, bedtime or morning, and cheats (+ great day, all toys).
+  jumps to the next meal, bedtime or morning, and cheats (+ great day, all toys, grow, day 4,
+  + heart, Bestie now).
 
 ## The blobs
 

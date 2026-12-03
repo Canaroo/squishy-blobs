@@ -183,8 +183,8 @@ await page.tap('#title .go');
 await wait(1500);
 check(await screen('__squishy.state') === 'raising' && await screen('__squishy.world.blobs.length') === 1, 'save restores the blob after reload');
 check(await screen('__squishy.status().day') === 2, 'restored on day 2');
-check(/While you were away/.test(await screen('document.querySelector("#dialog h2").textContent')), 'away summary after reload');
-await page.tap('#dialog button.ok');
+// the new day was saved as it happened, so a quick reload has nothing new to report
+check(!(await screen('document.getElementById("dialog").classList.contains("show")')), 'no repeated away summary right after a reload');
 
 // ---- ranch toys ----
 await wait(1500);
@@ -288,6 +288,68 @@ await page.tap('#title .go');
 await wait(2600);
 check(await screen('__squishy.world.eggs.length') === 3, 'new eggs to choose from after reset');
 check(await screen('__squishy.save.unlocks.includes("balls")'), 'unlocked toys are kept after reset');
+
+// ---- stage 2b: growing up, a friend on day 4, hearts and the Bestie ----
+for (let i = 0; i < 3; i++) {
+  const ep = await screen(`__squishy.project(__squishy.world.eggs[0].root.position.clone().setY(0.5))`);
+  await page.touchscreen.tap(ep.x, ep.y);
+  await wait(500);
+}
+await wait(2500);
+if (await screen('document.getElementById("bar").classList.contains("open")')) await page.tap('#barLine');
+const r0 = await screen('__squishy.world.blobs[0].R');
+await screen(`__squishy.debug('grow')`);
+await wait(1500);
+check(await screen('__squishy.world.blobs[0].R') > r0 * 1.04, 'growing makes the blob bigger');
+check(await screen('__squishy.pets()[0].growth.steps') === 1, 'growth is saved on the pet');
+await screen(`__squishy.debug('day4')`);
+const pollFor = async (expr, secs = 20) => { for (let k = 0; k < secs * 2 && !(await screen(expr)); k++) await wait(500); return screen(expr); };
+check(await pollFor(`__squishy.boxes.some((b) => b.toy === 'friend' && b.state === 'idle')`), 'day 4 brings a shiny present');
+for (let i = 0; i < 3; i++) {
+  const bp = await screen(`__squishy.project(__squishy.boxes.find((b) => b.toy === 'friend').root.position.clone().setY(0.4))`);
+  await page.touchscreen.tap(bp.x, bp.y);
+  await wait(500);
+}
+check(await pollFor('__squishy.pets().length === 2'), 'three taps: a second blob joins');
+check(await screen('new Set(__squishy.pets().map((p) => p.typeId)).size === 2'), 'the new friend is a different species');
+check(await screen('__squishy.friends().length === 1 && __squishy.hearts() === 0'), 'they start as friends with no hearts');
+await wait(1200);
+await shot('14-friend');
+await page.tap('#dialog button.ok');
+await wait(400);
+check(await screen('document.querySelectorAll("#barTabs .tab").length === 2'), 'the card shows a chip for each blob');
+await page.tap('#barTabs .tab:first-child');
+check(await screen('__squishy.current() === __squishy.pets()[0]'), 'tapping a chip switches the card');
+for (let i = 0; i < 4; i++) await screen(`__squishy.debug('heart')`);
+check(await screen('__squishy.hearts()') === 4, 'hearts go up');
+await page.tap('#barLine');
+await wait(500);
+check(await screen('!!document.querySelector("#sheet .friend")'), 'the card has a friendship panel');
+await shot('15-hearts');
+await page.tap('#barLine');
+await screen(`__squishy.debug('heart')`);
+check(await pollFor(`__squishy.bubble?.state === 'float'`), 'five hearts: a glowing bubble floats out');
+await shot('16-bubble');
+for (let i = 0; i < 3; i++) {
+  const bp = await screen(`__squishy.project(__squishy.bubble.root.position)`);
+  await page.touchscreen.tap(bp.x, bp.y);
+  await wait(450);
+}
+check(await pollFor('__squishy.pets().length === 3'), 'three taps on the bubble hatch the Bestie');
+check(await screen('!!__squishy.pets()[2].bestie && __squishy.world.blobs.length === 3'), 'the Bestie is the third blob');
+check(await screen('__squishy.world.blobs[2].R < __squishy.world.blobs[1].R'), 'the Bestie is smaller');
+await wait(1500);
+await shot('17-bestie');
+await page.tap('#dialog button.ok');
+await page.reload();
+await wait(1200);
+await page.tap('#title .go');
+await wait(3000);
+check(await screen('__squishy.pets().length === 3 && __squishy.world.blobs.length === 3'), 'all three blobs come back after a reload');
+check(await screen('__squishy.hearts()') === 5, 'hearts are saved');
+const trio = await health();
+check(trio.every((h) => h.stable && h.y > 0), 'all three blobs are stable');
+await shot('18-trio');
 
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);

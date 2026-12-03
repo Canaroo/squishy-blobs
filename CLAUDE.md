@@ -29,6 +29,7 @@ blocked from cloud sessions; Kenney's GitHub starter kits (raw.githubusercontent
 
 ## Care game
 
-The design is in `docs/DESIGN.md`, built in stages (stage 1 and 2a are done; 2b is next). Care rules are pure functions
-in `js/care.js` working in local time; keep them free of DOM and three.js so they stay unit-tested.
+The design is in `docs/DESIGN.md`, built in stages (stages 1, 2a and 2b are done; 3 is next). Care rules are pure functions
+in `js/care.js` (growth in `js/growth.js`, friendship in `js/friends.js`) working in local time; keep them
+free of DOM and three.js so they stay unit-tested (`tests/care.test.mjs`, `tests/growth.test.mjs`).
 Never say a blob "died": it "floats off to find a new home" (poof).

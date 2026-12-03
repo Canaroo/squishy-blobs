@@ -329,7 +329,7 @@ Tap the 🥚 on the title screen **5 times** (or open the page with `?debug`) to
 
 - **Speed:** ×1 / ×60 (1 day = 24 min) / ×144 (1 day = 10 min)
 - **Jump to:** next meal, bedtime, next morning
-- **Cheats:** +1 strike, heal strikes, + great day (brings the next toy present), all toys; later +1 heart, skip to day 4, hatch Bestie now (stage 2b)
+- **Cheats:** +1 strike, heal strikes, + great day (brings the next toy present), all toys, grow one step, skip to day 4, +1 heart, Bestie now
 - **Reset save**
 
 Hidden from normal players, and settings are saved separately from the game.
@@ -358,7 +358,7 @@ Bestie, card, playground.
 **Build order** (each stage playable and deployed):
 1. ✅ Eggs, one blob, clock and sky, meals, sleep, strikes, poof, the blob card, fast mode.
 2. **2a ✅ The ranch:** a cozy farm home, a bed per blob, toys you unlock with good care, a reset
-   button. **2b:** growth and traits; second blob; compatibility; Bestie.
+   button. **2b ✅** growth and traits; second blob; compatibility; Bestie.
 3. Cards, shelf, playground.
 
 ---
@@ -391,10 +391,53 @@ The blobs live on a cozy little farm ranch so the screen feels like a real place
 
 ---
 
+## 13c. Growing up and friends (stage 2b, as built)
+
+- **Growth:** each morning after a day with every checkpoint met, or all but one, the blob takes
+  one growth step, in the order bigger, quirk, bouncier, bigger, wobblier, quirk, … The caps are
+  +25% size (5 steps of 5%), +0.15 bounce (4 steps), 3 wobble steps (12% less damping each) and 4
+  quirks: 13 steps until it is "all grown up". You get a "Day N!" toast with sparkles, and the card
+  lists the growth so far.
+- **Quirks** play now and then while the blob is awake and idle: 🌀 happy spin, 😛 blep, 🤭 giggle
+  fits, 💃 wiggle dance, 🤧 sneeze puffs, 😮 hiccups, 🫧 snore bubbles (while asleep), 🙈 peek-a-boo.
+- **Traits** are counted per blob from how you play, checked each morning from day 2, up to three:
+
+| Trait | Counted from | Needs | Shows as |
+| --- | --- | --- | --- |
+| 🚀 Daredevil | hard flings | 12 | big hops, 🤩 after a fling |
+| 🤭 Ticklish | taps | 40 | extra giggles when poked |
+| 🤗 Cuddly | holds over 1.2 s | 15 | 💕 when held, hugs its friend |
+| 🍰 Foodie | favourite foods eaten | 5 | dreams of cake |
+| 🧭 Independent | minutes awake and untouched (half of time away counts) | 240 | wanders off exploring |
+| 🎢 Thrill-seeker | phone shakes | 10 | cheers 🎉 when shaken |
+
+- **The second blob:** on day 4, when you have one blob, a shiny gold foil present with sparkles
+  drops in. Three taps hatch a surprise species you don't already have. It has its own meals,
+  bedtime, bed, card and day count. The card shows a chip for each blob (tap a chip or the blob
+  itself to switch), with a ! when one needs something.
+- **Hearts:** as in section 7 (100 points per heart, at most 120 a day, ×0.75–×1.25 for how well
+  they match). Matching uses vibe tags per species (e.g. calm, loud, shy, silly, bouncy), with
+  clashes such as calm and loud, plus the same sleep schedule, shared favourite foods and traits
+  that go together. Points: awake together +1/min (30 a day), a gentle bump +5 (25 a day), both
+  fed a favourite at the same meal +10, both tucked in on time the same night +10, asleep at the
+  same time +10, a hard fling of one into the other −10, any strike −15. Five days of good care
+  gets you to five hearts. Each friend's card has a friendship panel: hearts, points to the next
+  heart, the match, what they like, what bugs them, and tips.
+- **Playing together:** friends boop each other, chase (from 1 heart) and squish-hug (from 2
+  hearts) on their own. From 3 hearts their beds move side by side and 💞 floats up while they
+  sleep.
+- **The Bestie:** at five hearts the two hop together, confetti, and a glowing bubble floats out.
+  Three taps pop it and the Bestie hatches: two-thirds size, colours blended from both, the body and
+  main trick of one friend and the poke trick of the other, a schedule taken from one of them and a
+  favourite food from each, and a name blended from theirs. Same care rules; three blobs is a full
+  ranch. If one blob poofs, only that blob leaves (this answers open question 1).
+
+---
+
 ## 14. Open questions
 
-1. **When one blob poofs** in a family of two or three, should only that blob leave (my
-   suggestion, shown in the state diagram), or should the whole run end?
+1. ~~**When one blob poofs** in a family of two or three, should only that blob leave?~~ Built
+   that way: only that blob leaves; the run ends when the last one does.
 2. **Duo cards:** should you also be able to save a pair (e.g. at 3+ hearts) as a smaller card, or
    are cards only for trios?
 3. **Naming:** prompt for a name at hatch time, or keep the species name until the player taps ✏️?

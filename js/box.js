@@ -14,6 +14,8 @@ export const BOX_STYLES = [
   { paper: '#ec407a', ink: '#ffb3cf', ribbon: '#ffffff', pattern: 'hearts' },
   { paper: '#ffca28', ink: '#fff0b3', ribbon: '#00bfa5', pattern: 'dots' },
 ];
+// The shiny present a new friend arrives in.
+export const FOIL_STYLE = { paper: '#e8c75a', ink: '#fff4c2', ribbon: '#ff4f9a', pattern: 'stars', foil: true };
 
 const texCache = new Map();
 function paperTexture(style) {
@@ -80,7 +82,9 @@ export class GiftBox {
     this.age = 0;
     this.obstacle = { x, z, r: 0.62, h: H + 0.25 };
 
-    const paper = new THREE.MeshPhysicalMaterial({ map: paperTexture(style), roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+    const paper = style.foil
+      ? new THREE.MeshPhysicalMaterial({ map: paperTexture(style), metalness: 0.75, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.6, envMapIntensity: 1.6 })
+      : new THREE.MeshPhysicalMaterial({ map: paperTexture(style), roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3 });
     const inside = new THREE.MeshStandardMaterial({ color: new THREE.Color(style.paper).multiplyScalar(0.55), roughness: 0.9 });
     const ribbon = new THREE.MeshPhysicalMaterial({ color: style.ribbon, roughness: 0.25, sheen: 1, sheenColor: new THREE.Color('#ffffff'), clearcoat: 0.6 });
     this.materials = [paper, inside, ribbon];

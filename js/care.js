@@ -173,7 +173,7 @@ export function update(care, sleepId, now) {
         }
         events.push({ type: 'goodDay', at: tk.t, day: care.day });
       }
-      events.push({ type: 'newDay', at: tk.t, day: care.day });
+      events.push({ type: 'newDay', at: tk.t, day: care.day, met, of: relevant.length });
     } else if (tk.kind === 'napEnd') {
       if (tk.t <= care.hatchedAt + NEWBORN_GRACE) continue;
       if (care.sleep && care.sleep.nap) {
@@ -251,14 +251,15 @@ export function feed(care, sleepId, now, foodId, prefs = {}) {
   const st = status(care, sleepId, now);
   const liked = (prefs.likes || []).includes(foodId);
   const disliked = (prefs.dislikes || []).includes(foodId);
-  let meal = null;
+  let meal = null, mealKey = null;
   if (st.meal) {
     care.met[st.meal.key] = true;
     meal = st.meal.label;
+    mealKey = st.meal.key;
     care.mood = clampMood(care.mood + 5);
   }
   care.mood = clampMood(care.mood + (liked ? 8 : disliked ? -8 : 2));
-  return { ok: true, meal, snack: !meal, liked, disliked };
+  return { ok: true, meal, mealKey, snack: !meal, liked, disliked };
 }
 
 // Tuck in for the night (or for a nap).
@@ -274,7 +275,7 @@ export function tuck(care, sleepId, now) {
       if (onTime) care.met[bed.key] = true;
       care.sleep = { from: now, until: sc.wake, nap: false, grumpy: false };
       care.mood = clampMood(care.mood + (onTime ? 5 : 0));
-      return { ok: true, kind: 'night', onTime };
+      return { ok: true, kind: 'night', onTime, key: bed.key };
     }
   }
   for (const sc of scs) {

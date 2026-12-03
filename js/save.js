@@ -1,11 +1,12 @@
 // Versioned save in localStorage (this phone only).
+import { fixGrowth } from './growth.js';
 const KEY = 'squishy.save';
 const VERSION = 1;
 
 export function blankSave() {
   return {
     version: VERSION,
-    run: { phase: 'eggs', eggs: null, pets: [] },
+    run: { phase: 'eggs', eggs: null, pets: [], friends: [] },
     settings: { muted: false },
     unlocks: ['stick'], // toys unlocked so far (kept between runs)
     gifts: [], // toys waiting in a present
@@ -30,6 +31,11 @@ function migrate(s) {
   s.settings ??= { muted: false };
   s.unlocks ??= ['stick'];
   s.gifts ??= [];
+  // stage 2b: growth per pet, friendships, the day-4 friend and the Bestie
+  for (const p of s.run.pets) p.growth = fixGrowth(p.growth);
+  s.run.friends ??= [];
+  s.run.friendGiven ??= s.run.pets.length > 1;
+  s.run.bestieGiven ??= s.run.pets.some((p) => p.bestie);
   return s;
 }
 

@@ -204,3 +204,25 @@ body.raising #bar { transform: translateY(0); }
 @media (prefers-reduced-motion: reduce) {
   .logo span, .gift, #actions button.glow, #bar.warn, .float { animation: none; }
 }
+
+/* ---------- stage 2b: two or three blobs, hearts, growing up ---------- */
+#barTabs { display: none; gap: 6px; margin: -2px 0 6px; overflow-x: auto; }
+body.multi #barTabs { display: flex; }
+#barTabs .tab {
+  display: flex; align-items: center; gap: 5px; padding: 5px 9px 5px 6px; border-radius: 999px;
+  font-size: 14px; font-weight: 800; white-space: nowrap; background: #f6eef4; color: #6b4a63;
+  border: 2px solid transparent; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+#barTabs .tab b { color: #e0413a; }
+#barTabs .tab i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.15); }
+#barTabs .tab.on { background: #fff; border-color: var(--c); color: #3b2236; }
+#barHearts { font-size: 12px; letter-spacing: -1px; white-space: nowrap; }
+body.multi #toys, body.multi #actions { bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
+body.multi #tray { bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
+#sheet h3 { margin: 14px 0 4px; font-size: 15px; font-weight: 900; }
+#sheet .friend { margin-top: 6px; padding: 8px 12px 10px; border-radius: 16px; background: #fff3f9; font-size: 13px; line-height: 1.35; }
+#sheet .friend h3 { margin-top: 2px; }
+#sheet .friend .hearts { font-size: 16px; margin-bottom: 6px; }
+#sheet .friend .hearts small { font-size: 12px; font-weight: 700; opacity: 0.75; }
+#sheet .friend .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#sheet .friend ul { margin: 2px 0 6px; padding-left: 18px; }

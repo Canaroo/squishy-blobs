@@ -61,7 +61,7 @@ test('tucking in on time meets bedtime and the blob wakes next morning', () => {
   feed(care, 'regular', t(12), 'berry');
   feed(care, 'regular', t(18), 'berry');
   const r = tuck(care, 'regular', t(21, 30));
-  assert.deepEqual(r, { ok: true, kind: 'night', onTime: true });
+  assert.deepEqual(r, { ok: true, kind: 'night', onTime: true, key: schedule('regular', D).checkpoints[3].key });
   assert.equal(status(care, 'regular', t(2, 0, 1)).asleep, true);
   assert.equal(feed(care, 'regular', t(3, 0, 1), 'berry').reason, 'asleep');
   const ev = update(care, 'regular', t(8, 0, 1));
