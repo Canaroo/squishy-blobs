@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffe0ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Squishy Blobs</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hint"></div>
+  <button id="mute" aria-label="Sound on or off">🔊</button>
+  <button id="newBox">🎁 New box</button>
+
+  <div id="card" role="dialog" aria-live="polite">
+    <div class="species"></div>
+    <div class="name"></div>
+    <p class="blurb"></p>
+    <p class="tip"></p>
+  </div>
+
+  <div id="title">
+    <div class="logo">
+      <span style="--c:#ff3d8b">S</span><span style="--c:#ffb300">q</span><span style="--c:#3ee0b0">u</span><span style="--c:#38b6ff">i</span><span style="--c:#b28bff">s</span><span style="--c:#ff6b4a">h</span><span style="--c:#5cf24a">y</span>
+      <br><span class="small">Blobs</span>
+    </div>
+    <div class="gift">🎁</div>
+    <div class="go">Tap to start</div>
+    <div class="note">Sound on · tilt & shake your phone</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "squishy-blobs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unwrap a mystery box, meet a squishy blob. Phone-first 3D toy built on three.js.",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tests/smoke.mjs"
+  },
+  "license": "MIT"
+}
