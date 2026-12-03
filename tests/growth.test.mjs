@@ -139,11 +139,15 @@ test('the Bestie blends both parents', () => {
   const k = makeBestie(a, b, seq(0.1, 0.9));
   assert.equal(k.typeId, 'wibble');
   assert.equal(k.trickFrom, 'peep');
-  assert.equal(k.color, '#800080');
+  assert.match(k.color, /^#[0-9a-f]{6}$/);
+  { const n = parseInt(k.color.slice(1), 16); assert.ok((n >> 16) > 200 && (n & 255) > 200 && ((n >> 8) & 255) < 120, `red + blue go round the wheel to magenta: ${k.color}`); }
   assert.equal(k.sleep, 'earlyNapper');
   assert.deepEqual(k.likes, ['berry', 'leaf']);
   assert.ok(k.size > 0.6 && k.size < 0.7);
   assert.equal(blendColor('#000000', '#ffffff', 0.5), '#808080');
+  const purple = blendColor('#ff3d8b', '#3ee0b0'); // pink + teal is not grey
+  const n = parseInt(purple.slice(1), 16);
+  assert.ok(Math.max(n >> 16, (n >> 8) & 255, n & 255) - Math.min(n >> 16, (n >> 8) & 255, n & 255) > 100, purple);
   assert.equal(blendName('Wibble', 'Boing'), 'Wibing');
   const d = describe({ typeId: 'mochi', sleep: 'napper', likes: ['cloud'] }, { typeId: 'boing', sleep: 'early', likes: ['cookie'] }, ['Mochi', 'Boing']);
   assert.ok(d.bugs.some((s) => s.includes('Mochi finds Boing')));

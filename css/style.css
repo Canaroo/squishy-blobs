@@ -226,3 +226,66 @@ body.multi #tray { bottom: calc(env(safe-area-inset-bottom, 0px) + 132px); }
 #sheet .friend .hearts small { font-size: 12px; font-weight: 700; opacity: 0.75; }
 #sheet .friend .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #sheet .friend ul { margin: 2px 0 6px; padding-left: 18px; }
+
+/* ---------- stage 3: cards, shelf and playground ---------- */
+#shelfBtn {
+  position: fixed; right: 116px; top: calc(env(safe-area-inset-top, 0px) + 14px);
+  width: 44px; height: 44px; border-radius: 50%; font-size: 20px; display: none;
+  background: rgba(255, 255, 255, 0.7); box-shadow: 0 4px 12px rgba(120, 40, 110, 0.15);
+}
+body.raising #shelfBtn, body.eggsUp #shelfBtn { display: block; }
+#cardBtn { display: none !important; background: linear-gradient(135deg, #ffe680, #ffb3e0) !important; animation: glow 1.4s ease-in-out infinite; }
+body.cardReady #cardBtn { display: flex !important; }
+.myCards {
+  margin-top: 18px; padding: 10px 22px; border-radius: 999px; font-size: 17px; font-weight: 900;
+  background: rgba(255, 255, 255, 0.85); color: #6b2a5c; box-shadow: 0 4px 0 rgba(200, 120, 170, 0.45);
+}
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 40; }
+#flash.go { animation: flash 0.9s ease-out; }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+
+#shelf {
+  position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  background: linear-gradient(#f7e3c6, #e9c79a);
+}
+#shelf.show { display: flex; animation: pop 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+.shelfTop { display: flex; align-items: center; justify-content: space-between; }
+.shelfTop h2 { margin: 0; font-size: 24px; font-weight: 900; color: #5a3424; }
+.shelfTop .count { font-size: 16px; opacity: 0.6; }
+.shelfTop .close { width: 44px; height: 44px; border-radius: 50%; font-size: 20px; background: rgba(255, 255, 255, 0.8); }
+#shelf .grid {
+  flex: 1; overflow-y: auto; margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 34px 14px; align-content: start; padding: 6px 4px 30px;
+  /* wooden shelf planks behind each row */
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 238px, #b07a4a 238px, #8d5c33 254px, transparent 254px, transparent 264px);
+}
+#shelf .empty { grid-column: 1 / -1; text-align: center; font-weight: 800; color: #6b4a3a; padding: 40px 10px; line-height: 1.4; }
+.tcard { perspective: 900px; height: 230px; width: 153px; justify-self: center; cursor: pointer; }
+.tcard.new { animation: slideIn 0.9s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes slideIn { from { transform: translateY(-120vh) rotate(-12deg); } }
+.tcard .inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+.tcard.flip .inner { transform: rotateY(180deg); }
+.tcard .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 11px; overflow: hidden; box-shadow: 0 6px 14px rgba(90, 40, 20, 0.35); }
+.tcard .front img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tcard .back {
+  transform: rotateY(180deg); background: #fffaf3; padding: 10px; font-size: 12px; line-height: 1.3; color: #3b2236;
+  display: flex; flex-direction: column; gap: 4px; border: 4px solid var(--c, #ff8fc8);
+}
+.tcard .back h4 { margin: 0; font-size: 13px; font-weight: 900; }
+.tcard .back .b { overflow: hidden; }
+.tcard .back .btns { margin-top: auto; display: flex; gap: 6px; }
+.tcard .back button { flex: 1; padding: 8px 4px; border-radius: 12px; font-weight: 900; font-size: 13px; background: #ffe680; }
+.tcard .back button.img { background: #d8f0ff; }
+.tcard .back button.del { flex: 0 0 34px; background: #ffe1dc; }
+
+#playBar {
+  position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 14px); z-index: 5;
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.88);
+  font-weight: 800; font-size: 14px; box-shadow: 0 4px 12px rgba(120, 40, 110, 0.15);
+}
+#playBar button { padding: 8px 14px; border-radius: 999px; background: #ffe680; font-weight: 900; font-size: 15px; }
+body.playground #playBar { display: flex; }
+body.playground #toys { display: flex; }
+body.playground #hint { top: calc(env(safe-area-inset-top, 0px) + 70px); }

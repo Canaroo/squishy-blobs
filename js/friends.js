@@ -104,10 +104,32 @@ export function describe(a, b, names = ['A', 'B']) {
 
 // ---------- the Bestie ----------
 const hex = (c) => c.replace('#', '').padStart(6, '0');
+function toHsl(c) {
+  const n = parseInt(hex(c), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+function fromHsl({ h, s, l }) {
+  const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return '#' + ((f(0) << 16) | (f(8) << 8) | f(4)).toString(16).padStart(6, '0');
+}
+// Blend two colours by going round the colour wheel (so pink + teal makes purple, not grey).
 export function blendColor(c1, c2, t = 0.5) {
-  const a = parseInt(hex(c1), 16), b = parseInt(hex(c2), 16);
-  const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
-  return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
+  const a = toHsl(c1), b = toHsl(c2);
+  if (!a.s || !b.s) {
+    const s = a.s ? a : b.s ? b : null;
+    return fromHsl({ h: s ? s.h : 0, s: (a.s + b.s) * 0.5, l: a.l * (1 - t) + b.l * t });
+  }
+  let dh = b.h - a.h;
+  if (dh > 180) dh -= 360;
+  if (dh < -180) dh += 360;
+  // a little softer than either parent, so blends look pastel rather than neon
+  return fromHsl({ h: (a.h + dh * t + 360) % 360, s: Math.min(0.85, Math.max(a.s, b.s)), l: Math.min(0.8, Math.max(0.55, a.l * (1 - t) + b.l * t)) });
 }
 
 export function blendName(n1, n2) {

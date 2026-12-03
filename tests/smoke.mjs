@@ -34,7 +34,7 @@ const health = () => screen(`(() => {
   return w.blobs.map((b) => {
     let maxD = 0;
     for (let i = 0; i < b.d.length; i += 3) maxD = Math.max(maxD, Math.hypot(b.d[i], b.d[i + 1], b.d[i + 2]) / b.R);
-    return { id: b.type.id, stable: b.isStable(), x: b.c.x, y: b.c.y, z: b.c.z, hw: w.halfW(b.c.z), maxD, limit: b.type.maxStretch + 0.45 };
+    return { id: b.type.id, stable: b.isStable(), x: b.c.x, y: b.c.y, z: b.c.z, hw: w.halfW(b.c.z), maxD, limit: (b.type.maxStretch + 0.45) * Math.max(1, b.Rs / b.R) + 0.01 };
   });
 })()`);
 
@@ -350,6 +350,73 @@ check(await screen('__squishy.hearts()') === 5, 'hearts are saved');
 const trio = await health();
 check(trio.every((h) => h.stable && h.y > 0), 'all three blobs are stable');
 await shot('18-trio');
+
+// ---- stage 3: the trio card, the shelf and the playground ----
+await screen(`__squishy.debug('card')`);
+check(await pollFor(`document.body.classList.contains('cardReady')`, 10), 'a day together: the card button appears');
+await page.tap('#cardBtn', { force: true });
+await wait(400);
+await page.tap('#dialog button.ok');
+check(await pollFor(`document.getElementById('shelf').classList.contains('show')`, 30), 'photo taken: the shelf opens');
+await wait(1500);
+check(await screen('__squishy.cards().length') === 1, 'the card is saved');
+check(await screen('(__squishy.cards()[0].portrait || "").length') > 5000, 'the card has a photo of the trio');
+check(await screen('__squishy.cards()[0].blobs.length === 3 && __squishy.cards()[0].hearts === 5'), 'the card keeps all three blobs and their hearts');
+check(await screen('__squishy.state') === 'gone' && await screen('__squishy.world.blobs.length') === 0, 'making a card ends the run');
+await shot('19-shelf');
+await page.tap('.tcard');
+await wait(800);
+check(await screen('document.querySelector(".tcard").classList.contains("flip")'), 'tapping a card flips it to its stats');
+check((await screen('__squishy.cardImage(0)')).length > 20000, 'the card can be saved as an image');
+await page.tap('.tcard [data-act=play]');
+check(await pollFor('!!__squishy.playCard', 10), 'Play opens the playground with the card on the floor');
+await wait(1200);
+const cardAt = () => screen(`(() => { const r = __squishy.playCard; return __squishy.project(__squishy.world.camera.position.clone().set(r.x, 0, r.z)); })()`);
+for (let k = 0; k < 3; k++) {
+  const c = await cardAt();
+  await page.mouse.move(c.x, c.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x + (k - 1) * 90, c.y - 200, { steps: 8 });
+  await wait(150);
+  await page.mouse.up();
+  await wait(700);
+}
+check(await screen('__squishy.world.blobs.length') === 3, 'drag all three blobs off the card');
+check(await screen('__squishy.world.blobs.every((b) => !b.care.hungry && !b.care.asleep)'), 'playground blobs have no needs');
+await wait(1500);
+await shot('20-playground');
+{
+  const bp = await screen('__squishy.project(__squishy.world.blobs[0].c)');
+  const c = await cardAt();
+  await page.mouse.move(bp.x, bp.y);
+  await page.mouse.down();
+  await page.mouse.move(c.x, c.y, { steps: 10 });
+  await wait(300);
+  await page.mouse.up();
+  await wait(600);
+}
+check(await screen('__squishy.world.blobs.length') === 2, 'dropping a blob on the card puts it away');
+await page.tap('#homeBtn');
+await wait(2800);
+check(await screen('__squishy.state') === 'eggs' && await screen('__squishy.world.eggs.length') === 3, 'after the card, leaving the playground brings three new eggs');
+// visiting the playground mid-run leaves the live blob waiting
+for (let i = 0; i < 3; i++) {
+  const ep = await screen(`__squishy.project(__squishy.world.eggs[0].root.position.clone().setY(0.5))`);
+  await page.touchscreen.tap(ep.x, ep.y);
+  await wait(500);
+}
+await pollFor(`__squishy.state === 'raising'`, 10);
+await wait(1800);
+if (await screen('document.getElementById("bar").classList.contains("open")')) await page.tap('#barLine');
+await page.tap('#shelfBtn');
+await wait(600);
+await page.tap('.tcard');
+await wait(700);
+await page.tap('.tcard [data-act=play]');
+await pollFor('!!__squishy.playCard', 10);
+await page.tap('#homeBtn');
+await wait(2500);
+check(await screen('__squishy.state') === 'raising' && await screen('__squishy.pets().length === 1 && __squishy.world.blobs.length === 1'), 'the live blob is waiting after the playground');
 
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);

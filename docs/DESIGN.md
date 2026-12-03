@@ -329,7 +329,7 @@ Tap the 🥚 on the title screen **5 times** (or open the page with `?debug`) to
 
 - **Speed:** ×1 / ×60 (1 day = 24 min) / ×144 (1 day = 10 min)
 - **Jump to:** next meal, bedtime, next morning
-- **Cheats:** +1 strike, heal strikes, + great day (brings the next toy present), all toys, grow one step, skip to day 4, +1 heart, Bestie now
+- **Cheats:** +1 strike, heal strikes, + great day (brings the next toy present), all toys, grow one step, skip to day 4, +1 heart, Bestie now, card ready
 - **Reset save**
 
 Hidden from normal players, and settings are saved separately from the game.
@@ -359,7 +359,7 @@ Bestie, card, playground.
 1. ✅ Eggs, one blob, clock and sky, meals, sleep, strikes, poof, the blob card, fast mode.
 2. **2a ✅ The ranch:** a cozy farm home, a bed per blob, toys you unlock with good care, a reset
    button. **2b ✅** growth and traits; second blob; compatibility; Bestie.
-3. Cards, shelf, playground.
+3. ✅ Cards, shelf, playground.
 
 ---
 
@@ -434,12 +434,35 @@ The blobs live on a cozy little farm ranch so the screen feels like a real place
 
 ---
 
+## 13d. Cards, shelf and playground (stage 3, as built)
+
+- **Card ready:** once the trio (two friends and their Bestie) has been together for 24 hours of
+  game time, a glowing **🃏 Card!** button joins Feed and Sleep. It asks first ("This ends the
+  run"), then the three squish together in front of the barn, a camera flash, and the photo (a real
+  3D snapshot from a close camera, 4:3) goes on the card. The blobs sparkle away, the shelf opens
+  with the new card sliding in, and closing it brings three new eggs.
+- **Trios only** (open question 2). **Foil** (rainbow shine and ✦ around the title) if the run
+  never had a strike. The card shows the names, the photo, the hearts, the days raised, each blob's
+  traits (or quirks) and the date. It stores species, names, pronouns, colours, growth, quirks,
+  traits, the Bestie recipe, hearts and the photo.
+- **🃏 Shelf:** a top-bar button while raising or picking an egg, and "My cards" on the title
+  screen. Cards stand on wooden planks; tap one to flip it to its stats, with **▶ Play**, **💾
+  Image** (a PNG through the phone's share sheet, or a download) and 🗑 (asks first). Cards are
+  kept on this phone in their own storage, separate from the run, and survive starting over.
+- **Playground (on the ranch):** the live family is tidied away (time keeps going for them, and
+  they come back with the usual "while you were away" summary). The card lies on the grass; drag a
+  blob off it to bring it out (one, two or all three), with growth, quirks and traits intact. No
+  meals, sleep or strikes; they play together (boops, chases, hugs) and the toys work. Drop a blob
+  back on the card to put it away. 🏠 Back returns to whatever you were doing.
+- **Bestie colours** now blend round the colour wheel (pink + teal makes violet rather than grey).
+
+---
+
 ## 14. Open questions
 
 1. ~~**When one blob poofs** in a family of two or three, should only that blob leave?~~ Built
    that way: only that blob leaves; the run ends when the last one does.
-2. **Duo cards:** should you also be able to save a pair (e.g. at 3+ hearts) as a smaller card, or
-   are cards only for trios?
+2. ~~**Duo cards?**~~ Decided: cards are for trios only.
 3. **Naming:** prompt for a name at hatch time, or keep the species name until the player taps ✏️?
 4. **Daily check-ins:** are about four a day (three meals and bedtime) the right demand, or should
    lunch be optional?

@@ -5,6 +5,8 @@ import { Blob } from './blob.js';
 import { FX } from './fx.js';
 import { GiftBox, BOX_STYLES, FOIL_STYLE } from './box.js';
 import { Bubble } from './bubble.js';
+import { cardWait, cardReady, isTrio, makeCard, playPets, loadCards, saveCards, clearCards } from './cards.js';
+import { drawCard, shareCard, CARD_W, CARD_H } from './cardart.js';
 import { Ranch, Bed, grassTexture } from './ranch.js';
 import { TOYS, Stick, Balls, Freezer } from './toys.js';
 import { Egg } from './egg.js';
@@ -173,6 +175,7 @@ const ui = {
   actions: $('actions'), feedBtn: $('feedBtn'), sleepBtn: $('sleepBtn'), tray: $('tray'),
   dialog: $('dialog'), floats: $('floats'), debug: $('debug'), debugEgg: $('debugEgg'),
   toys: $('toys'), reset: $('reset'), tabs: $('barTabs'), hearts: $('barHearts'),
+  shelf: $('shelf'), shelfBtn: $('shelfBtn'), cardBtn: $('cardBtn'), flash: $('flash'), homeBtn: $('homeBtn'),
 };
 let state = 'title';
 let hintTimer = 0;
@@ -255,7 +258,7 @@ document.addEventListener('click', unlockAudio);
 const save = loadSave();
 if (save.settings.muted) { setMuted(true); ui.mute.textContent = '🔇'; }
 function persist() { save.seenAt = clock.now(); writeSave(save); }
-const pets = () => save.run.pets;
+const pets = () => (state === 'play' ? play.pets : save.run.pets);
 const blobsOf = (pet) => world.blobs.filter((b) => b.pet === pet);
 const mainBlob = (pet) => blobsOf(pet)[0];
 // Each pet gets its own copy of its species numbers, tuned by how much it has grown
@@ -312,6 +315,7 @@ function newRun() {
   const ids = [...TYPES].sort(() => Math.random() - 0.5).slice(0, 3).map((t) => t.id);
   if (forcedType && !ids.includes(forcedType)) ids[1] = forcedType;
   save.run = { phase: 'eggs', eggs: ids, pets: [] };
+  save.gifts = save.gifts.filter((g) => g !== 'friend');
   persist();
   spawnEggs();
 }
@@ -403,12 +407,13 @@ function restore() {
     for (const e of ev) if (e.type === 'heal') lines.push(`✨ A great day of care healed one of ${pet.name}'s strikes.`);
     if (!pet.care.sleep) notePlay(pet.growth, 'alone', awayMin * 0.5); // time on its own counts towards Independent
     for (const e of days) lines.push(...dayGrowth(pet, e, false));
-    for (const e of ev) if (e.type === 'missed') friendStrike(pet, false);
+    for (const e of ev) if (e.type === 'missed') { friendStrike(pet, false); save.run.struck = true; }
     if (ev.some((e) => e.type === 'poof')) poofed = pet;
   }
   persist();
   for (const pet of list) checkUnlocks(pet);
   checkFriendGift();
+  if (isTrio(save.run) && save.run.trioSince == null) save.run.trioSince = now;
   for (const fr of activeFriends()) if (fr.bestie === 'bubble') setTimeout(() => releaseBubble(fr, false), 1500);
   if (poofed) poofPet(poofed, true);
   else if (lines.length) showDialog({ title: 'While you were away', lines, button: 'OK!' });
@@ -458,6 +463,12 @@ function careTick(dt, t) {
   }
   if (live) {
     friendsTick(now);
+    const ready = cardReady(save.run, now);
+    if (ready && !document.body.classList.contains('cardReady')) {
+      sfx.chime();
+      toast('🃏 Your trio spent a whole day together! Tap Card! to save them on your shelf.', 6);
+    }
+    document.body.classList.toggle('cardReady', ready);
     renderBar(now);
     saveTimer -= 0.25;
     if (saveTimer <= 0) { saveTimer = 5; persist(); }
@@ -515,6 +526,7 @@ function onCareEvent(pet, e) {
   const b = mainBlob(pet);
   switch (e.type) {
     case 'missed':
+      save.run.struck = true;
       friendStrike(pet, true);
       sfx.aww();
       toast(`😢 ${pet.name} missed ${e.cp.kind === 'bed' ? 'bedtime' : e.cp.label.toLowerCase()}. (${e.strikes}/3)`, 5);
@@ -556,6 +568,8 @@ function onCareEvent(pet, e) {
 // Three strikes: a gentle goodbye, never "died".
 function poofPet(pet, whileAway) {
   save.run.pets = pets().filter((p) => p !== pet);
+  save.run.struck = true;
+  if (!isTrio(save.run)) save.run.trioSince = null;
   persist();
   setTimeout(ensureBeds, 1400);
   const bl = blobsOf(pet);
@@ -687,7 +701,7 @@ function hatchFriend(pos) {
 
 // ---------- friendship hearts ----------
 const petById = (id) => pets().find((p) => p.id === id);
-const activeFriends = () => (save.run.friends || []).filter((fr) => petById(fr.a) && petById(fr.b));
+const activeFriends = () => (state === 'play' ? play.friends : save.run.friends || []).filter((fr) => petById(fr.a) && petById(fr.b));
 const friendsOf = (pet) => activeFriends().filter((fr) => fr.a === pet.id || fr.b === pet.id);
 const otherOf = (fr, pet) => petById(fr.a === pet.id ? fr.b : fr.a);
 const info = (pet) => ({ typeId: pet.typeId, sleep: sleepOf(pet), likes: profileOf(pet).likes, traits: pet.growth.traits });
@@ -769,6 +783,7 @@ function hatchBestie(fr, pos) {
   save.run.pets.push(pet);
   fr.bestie = true;
   save.run.bestieGiven = true;
+  save.run.trioSince = clock.now();
   persist();
   const b = spawnPetBlob(pet, pos.clone().setY(0.8));
   b.v.set(0, 5, 0.6);
@@ -1172,6 +1187,7 @@ function tryTuck(pet, dragged) {
 
 // ---------- beds ----------
 function ensureBeds() {
+  if (state === 'play') return;
   for (const pet of pets()) {
     if (!beds.has(pet.id)) beds.set(pet.id, new Bed(scene, typeOf(pet)));
   }
@@ -1303,6 +1319,7 @@ function checkUnlocks(pet) {
   maybeDropGift();
 }
 let giftBox = null;
+const playing = () => state === 'raising' || state === 'play';
 function maybeDropGift() {
   if (state !== 'raising' || giftBox || !save.gifts.length) return;
   const z = (world.zMin + world.zMax) / 2 - 0.2;
@@ -1383,6 +1400,272 @@ function resetRun() {
   setTimeout(showTitle, 500);
 }
 
+// ---------- trio cards: the photo, the shelf ----------
+let cards = loadCards();
+ui.cardBtn.addEventListener('click', () => {
+  if (state !== 'raising' || !cardReady(save.run, clock.now())) return;
+  const names = pets().map((p) => p.name);
+  showDialog({
+    title: '🃏 Make a card?',
+    lines: [
+      `${listJoin(names)} pose for a photo, and their card goes on your shelf.`,
+      'This ends the run: three new eggs will be waiting. You can visit them any time in the playground.',
+    ],
+    button: 'Say cheese!',
+    cancel: 'Not yet',
+    onClose: makeCardFlow,
+  });
+});
+
+// The trio squishes together, a flash, and the card slides onto the shelf.
+function makeCardFlow() {
+  if (state !== 'raising' || !isTrio(save.run)) return;
+  state = 'photo';
+  openSheet(false);
+  ui.tray.classList.remove('show');
+  document.body.classList.remove('cardReady', 'raising', 'multi');
+  if (stick) { stick.dispose(); stick = null; }
+  balls.clear();
+  toyMode = 'hand';
+  document.body.dataset.mode = 'hand';
+  pointers.clear();
+  const z = (world.zMin + world.zMax) / 2 - 0.1;
+  const spots = [new THREE.Vector3(-0.75, 0, z - 0.1), new THREE.Vector3(0.75, 0, z - 0.1), new THREE.Vector3(0, 0, z + 0.55)];
+  const order = [...pets()].sort((a, b) => (a.bestie ? 1 : 0) - (b.bestie ? 1 : 0));
+  order.forEach((pet, i) => {
+    for (const b of blobsOf(pet)) {
+      if (b.frozen) freezer.thaw?.(b);
+      b.care.asleep = false;
+      b.wokeUntil = performance.now() + 60000;
+      b.photoGoal = spots[i];
+      b.seek = null;
+      b.fetchT = 0;
+    }
+  });
+  hint('Everyone squish together… 📸');
+  setTimeout(() => { for (const b of world.blobs) b.setExpr({ eyes: 'happy', mouth: 'grin', blush: 1 }, 3); }, 1600);
+  setTimeout(async () => {
+    const portrait = capturePortrait(new THREE.Vector3(0, 0, z + 0.1));
+    ui.flash.classList.remove('go');
+    void ui.flash.offsetWidth;
+    ui.flash.classList.add('go');
+    sfx.sample?.('coin', 1.6, 0.4);
+    sfx.pop(1.8, 0.5);
+    const list = save.run.pets;
+    const fr = (save.run.friends || [])[0];
+    const card = makeCard({
+      pets: list,
+      types: Object.fromEntries(list.map((p) => [p.typeId, TYPE_BY_ID[p.typeId]])),
+      hearts: fr ? hearts(fr) : MAX_HEARTS,
+      foil: !save.run.struck,
+      now: clock.now(),
+      portrait,
+    });
+    cards.push(card);
+    if (!saveCards(cards)) { card.portrait = null; saveCards(cards); }
+    hint('');
+    setTimeout(() => {
+      for (const b of [...world.blobs]) { world.fx.sparkles(b.c, new THREE.Color(b.type.color).getHex(), 20, 1); removeBlob(b, false); }
+      sfx.fanfare();
+      save.run = { phase: 'eggs', eggs: null, pets: [], friends: [] };
+      persist();
+      ensureBeds();
+      state = 'gone';
+      setGameUI(false);
+      openShelf(card.id);
+    }, 900);
+  }, 2600);
+}
+
+// Snapshot of the trio from a camera close in front of them, cropped to 4:3.
+function capturePortrait(center) {
+  const src = renderer.domElement;
+  const W = src.width, H = src.height;
+  let cw = W, ch = Math.round(W * 0.75);
+  if (ch > H) { ch = H; cw = Math.round(H * 4 / 3); }
+  const d = 5.2;
+  const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+  cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan((1.3 / d) / (ch / H)));
+  cam.position.set(center.x, 1.55, center.z + d);
+  cam.lookAt(center.x, 0.6, center.z);
+  cam.updateProjectionMatrix();
+  for (const b of world.blobs) b.postFrame(0, t, cam); // eyes look at the photo camera
+  renderer.render(scene, cam);
+  const out = document.createElement('canvas');
+  out.width = 480;
+  out.height = 360;
+  out.getContext('2d').drawImage(src, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, 480, 360);
+  return out.toDataURL('image/jpeg', 0.85);
+}
+
+const cardArt = new Map(); // card id -> data URL of the drawn card
+async function cardImageUrl(card) {
+  if (!cardArt.has(card.id)) cardArt.set(card.id, (await drawCard(card)).toDataURL('image/png'));
+  return cardArt.get(card.id);
+}
+
+function openShelf(newId = null) {
+  if (state === 'hatching' || state === 'photo' || state === 'play') return;
+  ui.tray.classList.remove('show');
+  openSheet(false);
+  renderShelf(newId);
+  ui.shelf.classList.add('show');
+}
+function closeShelf() {
+  ui.shelf.classList.remove('show');
+  if (state === 'gone' && !save.run.pets.length) newRun();
+}
+ui.shelfBtn.addEventListener('click', () => openShelf());
+$('titleCards').addEventListener('click', (e) => { e.stopPropagation(); openShelf(); });
+ui.shelf.querySelector('.close').addEventListener('click', closeShelf);
+
+function renderShelf(newId) {
+  const grid = ui.shelf.querySelector('.grid');
+  ui.shelf.querySelector('.count').textContent = cards.length ? `(${cards.length})` : '';
+  if (!cards.length) {
+    grid.innerHTML = '<div class="empty">No cards yet.<br>Raise a trio: two friends with five hearts and their little Bestie, together for a whole day. Then tap <b>🃏 Card!</b></div>';
+    return;
+  }
+  grid.innerHTML = '';
+  for (const card of [...cards].reverse()) {
+    const el = document.createElement('div');
+    el.className = 'tcard' + (card.id === newId ? ' new' : '');
+    el.dataset.card = card.id;
+    el.style.setProperty('--c', card.blobs[0].color);
+    const rows = card.blobs.map((b) => {
+      const g = b.growth || {};
+      const tr = (g.traits || []).map((x) => TRAITS[x].emoji + ' ' + TRAITS[x].name).join(', ') || '–';
+      const qu = (g.quirks || []).map((x) => QUIRKS[x].emoji).join(' ');
+      return `<div class="b"><h4><span style="color:${b.color}">●</span> ${escapeHtml(b.name)}</h4>${escapeHtml(b.species || '')}<br>${tr}${qu ? '<br>' + qu : ''}</div>`;
+    }).join('');
+    el.innerHTML = `<div class="inner"><div class="face front"><img alt="Card: ${escapeHtml(card.blobs.map((b) => b.name).join(', '))}"></div>
+      <div class="face back">${rows}<div>${'💗'.repeat(card.hearts)} · ${card.days} days${card.foil ? ' · ✦ foil' : ''}</div>
+      <div class="btns"><button class="play" data-act="play">▶ Play</button><button class="img" data-act="img">💾 Image</button><button class="del" data-act="del" aria-label="Remove">🗑</button></div></div></div>`;
+    grid.appendChild(el);
+    cardImageUrl(card).then((url) => { el.querySelector('img').src = url; });
+  }
+  if (newId) setTimeout(() => { sfx.chime(); toast('🃏 Saved to your shelf! Tap a card to flip it.', 4); }, 700);
+}
+ui.shelf.querySelector('.grid').addEventListener('click', (e) => {
+  const el = e.target.closest('.tcard');
+  if (!el) return;
+  const card = cards.find((c) => c.id === el.dataset.card);
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) { el.classList.toggle('flip'); sfx.whoosh(); return; }
+  e.stopPropagation();
+  if (act === 'play') enterPlayground(card);
+  else if (act === 'img') shareCard(card);
+  else if (act === 'del') {
+    if (!confirm(`Remove the card of ${card.blobs.map((b) => b.name).join(', ')}? This can't be undone.`)) return;
+    cards = cards.filter((c) => c !== card);
+    saveCards(cards);
+    renderShelf();
+  }
+});
+
+// ---------- the playground: a saved trio comes out to play (no needs) ----------
+const play = { pets: [], friends: [], card: null, mesh: null, rect: null, back: null, out: new Set(), moodT: 0 };
+async function enterPlayground(card) {
+  if (state === 'play') return;
+  play.back = state;
+  ui.shelf.classList.remove('show');
+  // tidy the live game away; it carries on (time keeps going) and comes back on leaving
+  openSheet(false);
+  ui.tray.classList.remove('show');
+  for (const b of [...world.blobs]) removeBlob(b, false);
+  for (const g of world.eggs) g.dispose();
+  world.eggs.length = 0;
+  for (const bx of world.boxes) bx.dispose();
+  world.boxes.length = 0;
+  giftBox = null;
+  bubble = null;
+  for (const bed of beds.values()) bed.dispose();
+  beds.clear();
+  persist();
+  ui.title.classList.add('hide');
+  state = 'play';
+  play.card = card;
+  play.pets = playPets(card);
+  play.friends = [];
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const fr = newFriendship(play.pets[i].id, play.pets[j].id);
+    fr.points = card.hearts * POINTS_PER_HEART;
+    fr.bestie = true;
+    play.friends.push(fr);
+  }
+  play.out.clear();
+  document.body.classList.remove('raising', 'multi', 'cardReady');
+  document.body.classList.add('playground');
+  renderToys();
+  // the card lies on the grass
+  const tex = new THREE.CanvasTexture(await drawCard(card));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const w = 1.0, h = w * CARD_H / CARD_W;
+  play.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  play.mesh.rotation.x = -Math.PI / 2;
+  const cz = world.zMax - h / 2 - 0.35;
+  play.mesh.position.set(0, 0.012, cz);
+  scene.add(play.mesh);
+  play.rect = { x: 0, z: cz, hw: w / 2, hh: h / 2 };
+  hint('Drag a blob off the card to bring it out. Drop it back on the card to put it away.', 6);
+}
+const onPlayCard = (p) => play.rect && Math.abs(p.x - play.rect.x) < play.rect.hw + 0.05 && Math.abs(p.z - play.rect.z) < play.rect.hh + 0.05;
+function takeOutBlob(p) {
+  const pet = play.pets.find((x) => !play.out.has(x.id));
+  if (!pet || world.blobs.length >= MAX_BLOBS) {
+    if (!pet) toast('Everyone is out playing!', 2);
+    return null;
+  }
+  play.out.add(pet.id);
+  const b = new Blob(typeOf(pet), world, { pos: new THREE.Vector3(p.x, 0.35, p.z) });
+  b.pet = pet;
+  b.spawnT = 0.2;
+  b.setExpr({ eyes: 'happy', mouth: 'grin' }, 2);
+  world.blobs.push(b);
+  world.fx.sparkles(b.c, new THREE.Color(b.type.color).getHex(), 16, 0.8);
+  sfx.pop(1.3, 0.6);
+  return b;
+}
+function putAwayBlob(b) {
+  world.fx.sparkles(b.c, new THREE.Color(b.type.color).getHex(), 16, 0.8);
+  sfx.pop(0.9, 0.5);
+  for (const x of world.blobs.filter((o) => o.pet === b.pet)) removeBlob(x, false);
+  play.out.delete(b.pet.id);
+}
+function playgroundTick(dt) {
+  for (const b of world.blobs) {
+    b.moodT = (b.moodT ?? rnd(2, 5)) - dt;
+    if (b.moodT > 0) continue;
+    b.moodT = rnd(3, 6);
+    idleHabits(b.pet, b, b.c.clone().setY(b.c.y + b.Rs * 1.1));
+  }
+}
+function leavePlayground() {
+  if (state !== 'play') return;
+  for (const b of [...world.blobs]) removeBlob(b, false);
+  if (play.mesh) { scene.remove(play.mesh); play.mesh.geometry.dispose(); play.mesh.material.map.dispose(); play.mesh.material.dispose(); }
+  play.mesh = null;
+  play.rect = null;
+  for (const p of play.pets) { typeCache.delete(p.id); profileCache.delete(p.id); }
+  play.pets = [];
+  play.friends = [];
+  if (stick) { stick.dispose(); stick = null; }
+  balls.clear();
+  toyMode = 'hand';
+  document.body.dataset.mode = 'hand';
+  document.body.classList.remove('playground');
+  hint('');
+  touching.clear();
+  const back = play.back;
+  state = 'title';
+  if (save.run.phase === 'raising' && save.run.pets.length) { ensureBeds(); restore(); }
+  else if (back === 'title') showTitle();
+  else if (save.run.phase === 'eggs' && save.run.eggs) spawnEggs();
+  else newRun();
+}
+ui.homeBtn.addEventListener('click', leavePlayground);
+
 // ---------- hidden test panel ----------
 function toggleDebug(on) {
   ui.debug.classList.toggle('show', on);
@@ -1403,6 +1686,7 @@ ui.debug.addEventListener('click', (e) => {
     case 'strike':
       if (pet) {
         pet.care.strikes++;
+        save.run.struck = true;
         if (pet.care.strikes >= 3) { pet.care.poofedAt = now; poofPet(pet, false); }
       }
       break;
@@ -1422,6 +1706,10 @@ ui.debug.addEventListener('click', (e) => {
       heartUp(fr, hearts(fr));
       break;
     }
+    case 'card':
+      if (!isTrio(save.run)) { toast('Needs a trio: hatch a Bestie first.', 3); break; }
+      save.run.trioSince = now - 24 * HOUR - MIN;
+      break;
     case 'bestie': {
       const fr = activeFriends()[0];
       if (!fr) { toast('No friends yet: skip to day 4 first.', 3); break; }
@@ -1431,7 +1719,7 @@ ui.debug.addEventListener('click', (e) => {
       else if (!bubble) releaseBubble(fr, false);
       break;
     }
-    case 'reset': clearSave(); clock.reset(); location.reload(); return;
+    case 'reset': clearSave(); clearCards(); clock.reset(); location.reload(); return;
     case 'close': toggleDebug(false); return;
   }
   persist();
@@ -1543,11 +1831,11 @@ canvas.addEventListener('pointerdown', (e) => {
   if (box) { tapGift(box); return; }
   const hit = pickBlob(ray);
   const entry = { x0: e.clientX, y0: e.clientY, t0: performance.now(), hist: [] };
-  if (state === 'raising' && toyMode === 'balls') {
+  if (playing() && toyMode === 'balls') {
     balls.toss(camera, hit ? hit.point : ray.intersectPlane(floorPlane, new THREE.Vector3()) || new THREE.Vector3());
     return;
   }
-  if (state === 'raising' && toyMode === 'freeze') {
+  if (playing() && toyMode === 'freeze') {
     const target = hit ? hit.point : ray.intersectPlane(floorPlane, new THREE.Vector3());
     if (target) freezer.beam(camera, target);
     if (hit && !hit.blob.frozen) {
@@ -1556,7 +1844,7 @@ canvas.addEventListener('pointerdown', (e) => {
     }
     return;
   }
-  if (state === 'raising' && toyMode === 'feather') {
+  if (playing() && toyMode === 'feather') {
     entry.feather = true;
     pointers.set(e.pointerId, entry);
     moveFeather(e.clientX, e.clientY);
@@ -1564,6 +1852,20 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (hit && hit.blob.frozen) { freezer.crack(hit.blob); return; }
+  if (state === 'play' && !hit && play.mesh) {
+    const fp = ray.intersectPlane(floorPlane, new THREE.Vector3());
+    const nb = fp && onPlayCard(fp) && takeOutBlob(fp);
+    if (nb) {
+      const p0 = nb.c.clone();
+      entry.blob = nb;
+      entry.grab = nb.startGrab(e.pointerId, p0);
+      entry.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), p0);
+      entry.hist.push({ t: entry.t0, p: p0.clone() });
+      entry.fromCard = true;
+      pointers.set(e.pointerId, entry);
+      return;
+    }
+  }
   if (stick && !stick.held && stick.hitTest(raycaster)) {
     const p = ray.intersectPlane(floorPlane, new THREE.Vector3()) || stick.pos.clone();
     entry.stick = true;
@@ -1577,7 +1879,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (hit) pokedWhileAsleep(hit.blob);
   if (hit) {
     hit.blob.touchedAt = performance.now();
-    if (hit.blob.pet && pets().includes(hit.blob.pet)) selectPet(hit.blob.pet);
+    if (state === 'raising' && hit.blob.pet && pets().includes(hit.blob.pet)) selectPet(hit.blob.pet);
     entry.blob = hit.blob;
     entry.grab = hit.blob.startGrab(e.pointerId, hit.point);
     entry.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(
@@ -1682,8 +1984,9 @@ function endPointer(e) {
     }
     // dropped into its bed: tuck in
     // let go over its bed (judged by the ground under your finger): tuck in
-    const bed = bedOf(b.pet);
     const under = setRay(e).intersectPlane(floorPlane, new THREE.Vector3());
+    if (state === 'play' && !entry.fromCard && under && onPlayCard(under) && (!fling || fling.length() < 3)) { putAwayBlob(b); return; }
+    const bed = bedOf(b.pet);
     const overBed = bed && ((under && bed.contains(under, 0.15)) || bed.contains(b.c, -0.1));
     if (!isTap && overBed && b.pet && !b.care.asleep && (!fling || fling.length() < 3)) tryTuck(b.pet, true);
   } else if (isTap && state !== 'title') {
@@ -1797,7 +2100,8 @@ function goalForces() {
     if (b.frozen || b.grabs.length) continue;
     let goal = null, k = 0;
     const bed = bedOf(b.pet);
-    if (b.care.asleep && bed) { goal = bed.pos; k = 30; }
+    if (b.photoGoal) { goal = b.photoGoal; k = 30; }
+    else if (b.care.asleep && bed) { goal = bed.pos; k = 30; }
     else if (b.fetchT > 0 && stick && !stick.held) { goal = stick.pos; k = 9; }
     else if (b.seek?.t > 0 && !b.care.asleep && world.blobs.includes(b.seek.to)) { goal = b.seek.to.c; k = b.seek.k; }
     if (!goal) continue;
@@ -1822,7 +2126,7 @@ function updateToys(dt, t) {
       const o = b.seek.to;
       if (b.seek.k > 0 && o && b.c.distanceTo(o.c) < (b.Rs + o.Rs) * 0.95) b.seek.t = Math.min(b.seek.t, 0.3);
     }
-    const goal = b.care.asleep && bed ? bed.pos : b.fetchT > 0 && stick ? stick.pos : b.seek?.t > 0 && b.seek.k > 0 ? b.seek.to.c : null;
+    const goal = b.photoGoal ? b.photoGoal : b.care.asleep && bed ? bed.pos : b.fetchT > 0 && stick ? stick.pos : b.seek?.t > 0 && b.seek.k > 0 ? b.seek.to.c : null;
     if (b.fetchT > 0) {
       b.fetchT -= dt;
       if (stick && Math.hypot(stick.pos.x - b.c.x, stick.pos.z - b.c.z) < b.Rs + 0.45 && !stick.held) {
@@ -1897,7 +2201,9 @@ function loop(now) {
     if (bx.done) { bx.dispose(); world.boxes.splice(i, 1); }
   }
   updateToys(dt, t);
-  if (state === 'raising') { contactTick(); playTick(dt); }
+  if (playing()) { contactTick(); playTick(dt); }
+  if (state === 'play') playgroundTick(dt);
+  document.body.classList.toggle('eggsUp', state === 'eggs');
   if (giftBox?.toy === 'friend' && giftBox.state === 'idle' && Math.random() < dt * 4) {
     world.fx.sparkles(giftBox.root.position.clone().add(new THREE.Vector3(rnd(-0.4, 0.4), rnd(0.3, 1), rnd(-0.4, 0.4))), 0xfff1a8, 3, 0.4);
   }
@@ -1950,6 +2256,9 @@ window.__squishy = {
   hearts: (i = 0) => (activeFriends()[i] ? hearts(activeFriends()[i]) : 0),
   typeOf, selectPet, current: () => current(),
   get bubble() { return bubble; },
+  cards: () => cards, openShelf, closeShelf, makeCardFlow, enterPlayground, leavePlayground,
+  cardImage: async (i = 0) => (await drawCard(cards[i])).toDataURL('image/png'),
+  get playCard() { return play.mesh ? play.rect : null; },
   get boxes() { return world.boxes; },
   reset: resetRun,
 };

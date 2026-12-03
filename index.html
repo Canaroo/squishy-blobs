@@ -25,6 +25,9 @@
   <div id="clockPill"></div>
   <button id="mute" aria-label="Sound on or off">🔊</button>
   <button id="reset" aria-label="Start over">🔄</button>
+  <button id="shelfBtn" aria-label="My cards">🃏</button>
+  <div id="playBar"><span>🃏 Playground · drag blobs off the card</span><button id="homeBtn">🏠 Back</button></div>
+  <div id="flash"></div>
   <div id="floats"></div>
 
   <div id="tray" aria-label="Treats"></div>
@@ -32,6 +35,7 @@
   <div id="actions">
     <button id="feedBtn" aria-label="Feed">🍓<small>Feed</small></button>
     <button id="sleepBtn" aria-label="Sleep">🌙<small>Sleep</small></button>
+    <button id="cardBtn" aria-label="Make a card">🃏<small>Card!</small></button>
   </div>
   <div id="bar" role="button" aria-label="Blob card">
     <div id="barTabs"></div>
@@ -49,13 +53,18 @@
     <div class="box"><h2></h2><ul></ul><div class="btns"><button class="cancel"></button><button class="ok"></button></div></div>
   </div>
 
+  <div id="shelf" role="dialog" aria-label="My cards">
+    <div class="shelfTop"><h2>🃏 My cards <span class="count"></span></h2><button class="close" aria-label="Close">✕</button></div>
+    <div class="grid"></div>
+  </div>
+
   <div id="debug">
     <div class="row"><b>Test panel</b> <span class="time"></span> <button data-dbg="close">✕</button></div>
     <div class="row"><button data-dbg="x1">×1</button><button data-dbg="x60">×60</button><button data-dbg="x144">×144</button></div>
     <div class="row"><button data-dbg="meal">Next meal</button><button data-dbg="bed">Bedtime</button><button data-dbg="morning">Morning</button></div>
     <div class="row"><button data-dbg="strike">+ Strike</button><button data-dbg="heal">Heal</button><button data-dbg="reset">Reset all</button></div>
     <div class="row"><button data-dbg="good">+ Great day</button><button data-dbg="toys">All toys</button><button data-dbg="grow">Grow</button></div>
-    <div class="row"><button data-dbg="day4">Day 4</button><button data-dbg="heart">+ Heart</button><button data-dbg="bestie">Bestie now</button></div>
+    <div class="row"><button data-dbg="day4">Day 4</button><button data-dbg="heart">+ Heart</button><button data-dbg="bestie">Bestie now</button><button data-dbg="card">Card ready</button></div>
   </div>
 
   <div id="title">
@@ -66,6 +75,7 @@
     <div class="gift" id="debugEgg">🥚</div>
     <div class="go">Tap to start</div>
     <div class="note">Pick an egg · raise your blob on the ranch</div>
+    <button class="myCards" id="titleCards">🃏 My cards</button>
   </div>
 
   <script type="module" src="js/main.js"></script>
