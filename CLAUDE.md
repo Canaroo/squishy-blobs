@@ -9,7 +9,8 @@ in `index.html`; don't add a bundler or npm dependencies without asking.
 headless Chromium (Playwright is preinstalled in cloud sessions) at iPhone 13 size. The browser run
 pokes, squeezes, drags and flings every blob type and checks the soft bodies stay finite, inside
 the playpen and within their stretch limits, then plays a care run on a fake clock (hatch, feed,
-bedtime, next morning, reload, three strikes, start over). It takes about 3 minutes. For care-logic
+drag into bed, next morning, reload, a toy present, every toy, three strikes, start over, the
+reset button). It takes about 4 minutes. For care-logic
 changes, also run the unit tests under a few time zones, e.g. `TZ=Pacific/Auckland node --test
 tests/care.test.mjs`. Look at the screenshots in `tests/out/` after visual changes.
 
@@ -28,6 +29,6 @@ blocked from cloud sessions; Kenney's GitHub starter kits (raw.githubusercontent
 
 ## Care game
 
-The design is in `docs/DESIGN.md`, built in stages (stage 1 is done). Care rules are pure functions
+The design is in `docs/DESIGN.md`, built in stages (stage 1 and 2a are done; 2b is next). Care rules are pure functions
 in `js/care.js` working in local time; keep them free of DOM and three.js so they stay unit-tested.
 Never say a blob "died": it "floats off to find a new home" (poof).

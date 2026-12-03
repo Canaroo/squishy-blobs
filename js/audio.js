@@ -217,6 +217,26 @@ export const sfx = {
     const t = ctx.currentTime;
     [880, 1175].forEach((f, i) => osc('sine', f, f, t + i * 0.12, 0.5, 0.15));
   },
+  zap() {
+    if (!gate('zap', 150)) return;
+    const t = ctx.currentTime;
+    osc('sawtooth', 1800, 300, t, 0.25, 0.06);
+    osc('sine', 2400, 900, t, 0.22, 0.12);
+    noise(t, 0.25, 0.12, 'highpass', 3000, 6000);
+  },
+  // Shivering "brrr" after thawing out.
+  brr(p = 1) {
+    if (!gate('brr', 600)) return;
+    const t = ctx.currentTime;
+    const o = osc('square', 220 * p, 200 * p, t, 0.6, 0.05);
+    const lfo = ctx.createOscillator();
+    const lg = ctx.createGain();
+    lfo.frequency.value = 28;
+    lg.gain.value = 40;
+    lfo.connect(lg).connect(o.frequency);
+    lfo.start(t);
+    lfo.stop(t + 0.65);
+  },
   whoosh() {
     if (!gate('whoosh', 150)) return;
     noise(ctx.currentTime, 0.35, 0.18, 'bandpass', 400, 1800, 1.5);

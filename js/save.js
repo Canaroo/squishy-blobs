@@ -7,6 +7,8 @@ export function blankSave() {
     version: VERSION,
     run: { phase: 'eggs', eggs: null, pets: [] },
     settings: { muted: false },
+    unlocks: ['stick'], // toys unlocked so far (kept between runs)
+    gifts: [], // toys waiting in a present
   };
 }
 
@@ -26,6 +28,8 @@ function migrate(s) {
   s.run ??= { phase: 'eggs', eggs: null, pets: [] };
   s.run.pets ??= [];
   s.settings ??= { muted: false };
+  s.unlocks ??= ['stick'];
+  s.gifts ??= [];
   return s;
 }
 

@@ -4,14 +4,14 @@ import * as THREE from 'three';
 
 const KEYS = [
   // hour, background, hemi sky, hemi ground, hemi int, sun colour, sun int, floor tint, env, night
-  [0, '#262a5c', '#7880d0', '#2c2a5a', 0.45, '#a9b8ff', 0.35, '#8a88c8', 0.35, 1],
-  [5, '#262a5c', '#7880d0', '#2c2a5a', 0.45, '#a9b8ff', 0.35, '#8a88c8', 0.35, 1],
-  [6.5, '#ffc9d9', '#ffd6e6', '#ffc0d8', 0.6, '#ffb59a', 1.0, '#ffe3ea', 0.55, 0.1],
-  [9, '#ffe0ef', '#ffffff', '#ffc6e4', 0.7, '#fff4e6', 1.5, '#ffffff', 0.7, 0],
-  [17, '#ffe0ef', '#ffffff', '#ffc6e4', 0.7, '#fff4e6', 1.5, '#ffffff', 0.7, 0],
-  [19, '#ffb999', '#ffc7a6', '#ffb0a0', 0.6, '#ff9a6b', 1.1, '#ffd8c6', 0.5, 0.25],
-  [20.5, '#262a5c', '#7880d0', '#2c2a5a', 0.45, '#a9b8ff', 0.35, '#8a88c8', 0.35, 1],
-  [24, '#262a5c', '#7880d0', '#2c2a5a', 0.45, '#a9b8ff', 0.35, '#8a88c8', 0.35, 1],
+  [0, '#232a5e', '#7880d0', '#22304a', 0.45, '#a9b8ff', 0.35, '#7d86c4', 0.35, 1],
+  [5, '#232a5e', '#7880d0', '#22304a', 0.45, '#a9b8ff', 0.35, '#7d86c4', 0.35, 1],
+  [6.5, '#ffc9d9', '#ffd6e6', '#c8e6a8', 0.6, '#ffb59a', 1.0, '#ffe8e0', 0.55, 0.1],
+  [9, '#bfe8ff', '#ffffff', '#b8e0a0', 0.75, '#fff4e6', 1.5, '#ffffff', 0.7, 0],
+  [17, '#bfe8ff', '#ffffff', '#b8e0a0', 0.75, '#fff4e6', 1.5, '#ffffff', 0.7, 0],
+  [19, '#ffb999', '#ffc7a6', '#d8c090', 0.6, '#ff9a6b', 1.1, '#ffd8c0', 0.5, 0.25],
+  [20.5, '#232a5e', '#7880d0', '#22304a', 0.45, '#a9b8ff', 0.35, '#7d86c4', 0.35, 1],
+  [24, '#232a5e', '#7880d0', '#22304a', 0.45, '#a9b8ff', 0.35, '#7d86c4', 0.35, 1],
 ];
 const C = (h) => new THREE.Color(h);
 const KC = KEYS.map((k) => ({ h: k[0], bg: C(k[1]), sky: C(k[2]), ground: C(k[3]), hi: k[4], sun: C(k[5]), si: k[6], floor: C(k[7]), env: k[8], night: k[9] }));

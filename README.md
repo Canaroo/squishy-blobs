@@ -1,8 +1,9 @@
 # Squishy Blobs 🥚
 
 A tiny, phone-first 3D care game: pick one of three eggs, tap it open, and raise the squishy blob
-inside on your phone's real clock (three meals a day and a bedtime). The full plan is in
-[docs/DESIGN.md](docs/DESIGN.md); **stage 1** (one blob, meals, sleep, strikes, saving) is built. Every blob is a
+inside on a cozy farm ranch, on your phone's real clock (three meals a day and a bedtime). The
+full plan is in [docs/DESIGN.md](docs/DESIGN.md); **stage 1** (one blob, meals, sleep, strikes,
+saving) and **stage 2a** (the ranch, beds, unlockable toys, reset) are built. Every blob is a
 real-time soft body, so it squashes into the floor, ripples when poked, stretches when dragged,
 dents when squeezed, and wobbles when flung. Each of the eight blobs has its own squish personality.
 
@@ -19,7 +20,10 @@ dependencies: three.js is vendored in `vendor/three`.
 | --- | --- |
 | Tap an egg 3× | Crack, crack, hatch; the other two eggs vanish in smoke |
 | 🍓 Feed | Pick a treat from the tray: tap to toss it, or drag it onto the blob |
-| 🌙 Sleep | Tuck your blob in at bedtime (or nap time, for nappers) |
+| 🌙 Sleep | Tuck your blob in at bedtime (or nap time, for nappers); it hops into its bed |
+| Drag the blob onto its bed | Also tucks it in |
+| Toy bar (bottom left) | 🪵 stick to poke and throw (they fetch), then 🔴 bouncy balls, ❄️ freeze ray, 🪶 tickle feather, unlocked by great days of care |
+| 🔄 (top right) | Start over (asks first) |
 | Tap the bottom card | Opens the blob card: special, does, likes, dislikes, sleep, mood, strikes |
 | Tap a blob | Poke: it dents, ripples and reacts |
 | Press & hold | Squeeze: a dent grows under your finger |
@@ -37,8 +41,9 @@ dependencies: three.js is vendored in `vendor/three`.
   A perfect day heals one strike. Three strikes and the blob floats off to find a new home, and
   three new eggs appear.
 - Time keeps going while the app is closed; you get a "while you were away" summary.
-- Hidden test panel: tap the 🥚 on the title 5× (or add `?debug` to the URL) for ×60/×144 speed
-  and jumps to the next meal, bedtime or morning.
+- Each great day (every meal and bedtime met) can bring a present with a new toy.
+- Hidden test panel: tap the 🥚 on the title 5× (or add `?debug` to the URL) for ×60/×144 speed,
+  jumps to the next meal, bedtime or morning, and cheats (+ great day, all toys).
 
 ## The blobs
 
@@ -76,9 +81,11 @@ js/save.js        versioned save in localStorage
 js/profiles.js    each species' likes, dislikes and sleep type
 js/egg.js         the three eggs
 js/sky.js         time-of-day sky, lamp and fireflies
+js/ranch.js       the farm: grass, fence, barn, hay, trough, tree, hills, flowers, pet beds
+js/toys.js        stick, bouncy balls, freeze ray, toy list and unlock rules
 js/blob.js        soft-body blob, face, care expressions
 js/types.js       the eight personalities
-js/box.js         gift box (comes back in stage 2)
+js/box.js         gift box (brings new toys)
 js/fx.js          confetti, sparkles, coins, flying debris
 js/audio.js       synthesized squish/boing/giggle sounds + Kenney samples
 tests/care.test.mjs  care logic unit tests

@@ -150,9 +150,20 @@ await shot('5-fed');
 await screen(`__squishy.debug('bed')`);
 await wait(1200);
 check(await screen('__squishy.status().sleepy'), 'sleepy at bedtime');
-await page.tap('#sleepBtn', { force: true });
-await wait(2500);
-check(await screen('__squishy.status().asleep'), 'tucked in and asleep');
+check(await screen('__squishy.beds.size') === 1, 'the blob has its own bed');
+// drag the blob into its bed to tuck it in
+{
+  const from = await blobScreen(0);
+  const to = await screen('__squishy.project(__squishy.bedOf(__squishy.pets()[0]).pos.clone().setY(0.4))');
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 25 });
+  await wait(700);
+  await page.mouse.up();
+}
+await wait(3500);
+check(await screen('__squishy.status().asleep'), 'dragged into bed: tucked in and asleep');
+check(await screen('__squishy.bedOf(__squishy.pets()[0]).contains(__squishy.world.blobs[0].c, 0.3)'), 'sleeps in its bed');
 check(await screen('__squishy.world.blobs[0].care.asleep'), 'blob shows it is asleep');
 await shot('6-night');
 // missed lunch and dinner while we jumped: two strikes
@@ -172,6 +183,75 @@ await page.tap('#title .go');
 await wait(1500);
 check(await screen('__squishy.state') === 'raising' && await screen('__squishy.world.blobs.length') === 1, 'save restores the blob after reload');
 check(await screen('__squishy.status().day') === 2, 'restored on day 2');
+check(/While you were away/.test(await screen('document.querySelector("#dialog h2").textContent')), 'away summary after reload');
+await page.tap('#dialog button.ok');
+
+// ---- ranch toys ----
+await wait(1500);
+await screen(`__squishy.debug('good')`);
+let gift = false;
+for (let i = 0; i < 12 && !gift; i++) { await wait(400); gift = await screen('__squishy.boxes.some(b => b.state === "idle")'); }
+check(gift, 'a great day brings a present');
+for (let i = 0; i < 3; i++) {
+  const bp = await screen('__squishy.project(__squishy.boxes[0].root.position.clone().setY(0.4))');
+  await page.touchscreen.tap(bp.x, bp.y);
+  await wait(450);
+}
+await wait(900);
+check(/Bouncy balls/.test(await screen('document.querySelector("#dialog h2").textContent')), 'the present unlocks bouncy balls');
+await shot('9-unlock');
+await page.tap('#dialog button.ok');
+check(await screen('__squishy.save.unlocks.includes("balls")'), 'balls saved as unlocked');
+
+// stick: drop it, then fling it and the blob fetches
+await page.tap('[data-toy="stick"]', { force: true });
+await wait(2200);
+check(!!(await screen('__squishy.stick')), 'stick drops into the pen');
+{
+  const sp = await screen('__squishy.project(__squishy.stick.pos)');
+  await page.mouse.move(sp.x, sp.y);
+  await page.mouse.down();
+  await page.mouse.move(sp.x + 10, sp.y - 20, { steps: 4 });
+  await page.mouse.move(sp.x + 90, sp.y - 200, { steps: 4 });
+  await page.mouse.up();
+}
+await wait(200);
+check(await screen('__squishy.world.blobs[0].fetchT > 0'), 'throwing the stick starts a game of fetch');
+await wait(2500);
+await shot('10-fetch');
+
+// bouncy balls
+await page.tap('[data-toy="balls"]', { force: true });
+for (let i = 0; i < 3; i++) { const bp = await blobScreen(0); await page.touchscreen.tap(bp.x, bp.y); await wait(250); }
+check(await screen('__squishy.balls.list.length') >= 3, 'tapping tosses bouncy balls');
+await wait(1500);
+await shot('11-balls');
+
+// freeze ray (cheat it unlocked), then crack the ice
+await screen(`__squishy.debug('toys')`);
+await page.tap('[data-toy="freeze"]', { force: true });
+{ const bp = await blobScreen(0); await page.touchscreen.tap(bp.x, bp.y); }
+await wait(400);
+check(await screen('__squishy.world.blobs[0].frozen > 0'), 'freeze ray freezes the blob');
+await shot('12-frozen');
+await page.tap('[data-toy="freeze"]', { force: true }); // back to hands
+for (let i = 0; i < 3; i++) { const bp = await blobScreen(0); await page.touchscreen.tap(bp.x, bp.y); await wait(250); }
+check(!(await screen('__squishy.world.blobs[0].frozen > 0')), 'three taps crack the ice');
+
+// tickle feather
+await page.tap('[data-toy="feather"]', { force: true });
+{
+  const bp = await blobScreen(0);
+  await page.mouse.move(bp.x - 40, bp.y);
+  await page.mouse.down();
+  for (let i = 0; i < 6; i++) await page.mouse.move(bp.x + (i % 2 ? 40 : -40), bp.y + 5, { steps: 5 });
+  await page.mouse.up();
+}
+await page.tap('[data-toy="feather"]', { force: true });
+check(await screen('__squishy.toyMode') === 'hand', 'toys switch back to hands');
+await wait(1500);
+const hh = (await health())[0];
+check(hh.stable && hh.y > 0, 'blob is fine after all the toys');
 
 // one more miss: breakfast goes by, the blob floats away
 await screen(`(() => { const s = __squishy.status(); __squishy.jumpTo(s.meal ? s.meal.close + 60000 : s.nextMeal.close + 60000); })()`);
@@ -180,9 +260,35 @@ check(await screen('document.getElementById("dialog").classList.contains("show")
 check(/floated away/.test(await screen('document.querySelector("#dialog h2").textContent')), 'poof is worded gently');
 check(await screen('__squishy.world.blobs.length') === 0, 'blob is gone');
 await shot('8-poof');
-await page.tap('#dialog button');
+await page.tap('#dialog button.ok');
 await wait(2600);
 check(await screen('__squishy.state') === 'eggs' && await screen('__squishy.world.eggs.length') === 3, 'start over brings three new eggs');
+
+// ---- reset button: warns, then back to the start screen ----
+for (let i = 0; i < 3; i++) {
+  const ep = await screen(`__squishy.project(__squishy.world.eggs[0].root.position.clone().setY(0.5))`);
+  await page.touchscreen.tap(ep.x, ep.y);
+  await wait(500);
+}
+await wait(2500);
+await page.tap('#barLine');
+await page.tap('#reset');
+await wait(300);
+check(await screen('document.getElementById("dialog").classList.contains("show")'), 'reset asks before starting over');
+await shot('13-reset');
+await page.tap('#dialog button.cancel');
+await wait(300);
+check(await screen('__squishy.state') === 'raising' && await screen('__squishy.world.blobs.length') === 1, 'cancel keeps the blob');
+await page.tap('#reset');
+await wait(300);
+await page.tap('#dialog button.ok');
+await wait(1200);
+check(await screen('__squishy.state') === 'title' && !(await screen('document.getElementById("title").classList.contains("hide")')), 'reset goes back to the start screen');
+await page.tap('#title .go');
+await wait(2600);
+check(await screen('__squishy.world.eggs.length') === 3, 'new eggs to choose from after reset');
+check(await screen('__squishy.save.unlocks.includes("balls")'), 'unlocked toys are kept after reset');
+
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 await browser.close();

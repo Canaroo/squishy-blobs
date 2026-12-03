@@ -329,7 +329,7 @@ Tap the 🥚 on the title screen **5 times** (or open the page with `?debug`) to
 
 - **Speed:** ×1 / ×60 (1 day = 24 min) / ×144 (1 day = 10 min)
 - **Jump to:** next meal, bedtime, next morning
-- **Cheats:** +1 strike, heal strikes (stage 1); +1 heart, skip to day 4, hatch Bestie now (stage 2)
+- **Cheats:** +1 strike, heal strikes, + great day (brings the next toy present), all toys; later +1 heart, skip to day 4, hatch Bestie now (stage 2b)
 - **Reset save**
 
 Hidden from normal players, and settings are saved separately from the game.
@@ -356,9 +356,38 @@ changes), plus the browser test playing a full run in fast mode: hatch, feed, sl
 Bestie, card, playground.
 
 **Build order** (each stage playable and deployed):
-1. Eggs, one blob, clock and sky, meals, sleep, strikes, poof, the blob card, fast mode.
-2. Growth and traits; second blob; compatibility; Bestie.
+1. ✅ Eggs, one blob, clock and sky, meals, sleep, strikes, poof, the blob card, fast mode.
+2. **2a ✅ The ranch:** a cozy farm home, a bed per blob, toys you unlock with good care, a reset
+   button. **2b:** growth and traits; second blob; compatibility; Bestie.
 3. Cards, shelf, playground.
+
+---
+
+## 13b. The ranch (stage 2a)
+
+The blobs live on a cozy little farm ranch so the screen feels like a real place:
+
+- **Pasture:** green grass with flowers, a wooden fence around the play area, a red barn with a
+  hayloft, stacked hay bales, a water trough, an apple tree, rolling hills and drifting clouds.
+  The sky still follows the phone clock (pink dawn, blue day, orange dusk, starry-blue night with a
+  lamp glow and fireflies).
+- **Beds:** each blob has its own round pet bed (in its colours) at the back of the pasture.
+  Drag the blob and let go over its bed, or tap 🌙 Sleep and it hops in. It sleeps under a quilt in
+  its colours, and hops out in the morning. If it isn't sleepy yet, it hops back out.
+- **Toys** (the toy bar, bottom left). New toys arrive in a present after great days of care
+  (every meal and bedtime met; "great days" are counted per blob). Unlocked toys are kept for good,
+  even after starting over.
+
+| Toy | Unlocks after | What it does |
+| --- | --- | --- |
+| 🪵 Stick | from the start | Drops into the pasture. Drag it to poke the blob; fling it (or carry it somewhere) and the blob runs to fetch it |
+| 🔴 Bouncy balls | 1 great day | Tap anywhere to toss a ball; they bounce off the blob |
+| ❄️ Freeze ray | 2 great days | Tap the blob to freeze it in a block of ice; tap the ice 3× to crack it (or it thaws in 6 s, shivering) |
+| 🪶 Tickle feather | 3 great days | Rub it on the blob for giggles |
+
+  Ideas for later unlocks: bubble wand, squeaky duck in the trough, a trampoline, a little hat rack.
+- **Reset (🔄, top right):** asks first ("Start over? … This can't be undone. Your unlocked toys
+  stay."), then the blob floats off and you go back to the start screen to pick a new egg.
 
 ---
 

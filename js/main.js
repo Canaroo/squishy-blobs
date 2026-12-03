@@ -3,6 +3,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Blob } from './blob.js';
 import { FX } from './fx.js';
+import { GiftBox, BOX_STYLES } from './box.js';
+import { Ranch, Bed, grassTexture } from './ranch.js';
+import { TOYS, Stick, Balls, Freezer } from './toys.js';
 import { Egg } from './egg.js';
 import { Sky, phaseName } from './sky.js';
 import { TYPES, TYPE_BY_ID } from './types.js';
@@ -43,35 +46,16 @@ scene.add(sun);
 
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
 
-// Playmat floor: soft pastel polka dots.
-function floorTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#ffc4df';
-  g.fillRect(0, 0, 256, 256);
-  g.fillStyle = '#ffdbeb';
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) {
-    g.beginPath();
-    g.arc(x * 64 + (y % 2) * 32 - 32, y * 64 + 32, 15, 0, 7); // last column wraps cleanly
-    g.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(60, 60);
-  t.anisotropy = 8;
-  return t;
-}
+// Grass pasture floor.
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(120, 120),
-  new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.85 }));
+  new THREE.MeshStandardMaterial({ map: grassTexture(), roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 
 // ---------- world shared with blobs & boxes ----------
 const world = {
   scene, camera,
-  blobs: [], eggs: [], obstacles: [],
+  blobs: [], eggs: [], boxes: [], obstacles: [],
   gravity: new THREE.Vector3(0, -9.8, 0),
   zMin: -2, zMax: 2, hwNear: 2, hwFar: 3, zNear: 2, zFar: -2,
   halfW(z) {
@@ -82,6 +66,12 @@ const world = {
   pointerWorld: null,
   pointerFloor: null,
   splitBlob,
+  onBoxLand(box, sp) {
+    for (const b of this.blobs) {
+      const d = Math.hypot(b.c.x - box.root.position.x, b.c.z - box.root.position.z);
+      if (d < 1.8) b.jolt(new THREE.Vector3(0, (1.8 - d) * sp * 0.25, 0));
+    }
+  },
 };
 
 // ---------- camera framing (phone portrait first) ----------
@@ -98,10 +88,10 @@ function frame() {
   camera.aspect = aspect;
   camera.fov = aspect < 0.8 ? 50 : 40;
   const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const pitch = THREE.MathUtils.degToRad(aspect < 0.8 ? 44 : 42);
+  const pitch = THREE.MathUtils.degToRad(aspect < 0.8 ? 36 : 34);
   const wantHalfW = 1.85;
   const dist = clamp(Math.max(wantHalfW / (tanH * aspect), 2.2 / tanH), 5, 14);
-  const target = new THREE.Vector3(0, 0.3, 0.2);
+  const target = new THREE.Vector3(0, 0.3, 0.45);
   camera.position.set(0, target.y + Math.sin(pitch) * dist, target.z + Math.cos(pitch) * dist);
   camera.lookAt(target);
   camera.updateProjectionMatrix();
@@ -111,10 +101,14 @@ function frame() {
   world.hwNear = near.x; world.hwFar = far.x;
   world.zMax = near.z; world.zMin = far.z;
   placeDecor();
+  ranch?.layout(world);
+  placeBeds?.();
 }
 
 // ---------- Kenney CC0 decor: clouds, grass tufts, coins ----------
 const decor = { clouds: [], grass: [] };
+let ranch = null;
+const beds = new Map(); // pet id -> Bed
 const loader = new GLTFLoader();
 function loadModel(name) {
   return new Promise((res) => loader.load(`assets/kenney/models/${name}.glb`, (g) => res(g.scene), undefined, () => res(null)));
@@ -145,19 +139,20 @@ function placeDecor() {
   // Clouds sit along the back edge like a soft fence; a couple drift further out.
   decor.clouds.forEach((c, i) => {
     const n = decor.clouds.length;
-    const x = -world.hwFar - 1.5 + (i / (n - 1)) * (world.hwFar * 2 + 3);
-    c.position.set(x + rnd(-0.3, 0.3), rnd(-0.25, 0), world.zFar - rnd(1.6, 2.4));
+    const x = -world.hwFar * 3 + (i / (n - 1)) * world.hwFar * 6;
+    c.position.set(x + rnd(-0.6, 0.6), rnd(3.2, 4.6), world.zFar - rnd(7, 10));
     c.userData.baseY = c.position.y;
     c.userData.phase = rnd(0, 6.28);
   });
   decor.grass.forEach((g, i) => {
     const side = i % 2 ? 1 : -1;
     const z = world.zFar + (i / decor.grass.length) * (world.zNear - world.zFar + 1);
-    g.position.set(side * (world.halfW(z) + rnd(0.45, 1.2)), 0, z);
+    g.position.set(side * (world.halfW(z) + rnd(0.15, 0.3)), 0, z);
   });
 }
 
 window.addEventListener('resize', frame);
+ranch = new Ranch(scene);
 frame();
 const sky = new Sky({ scene, hemi, sun, floor });
 let forcedType = null;
@@ -169,6 +164,7 @@ const ui = {
   bar: $('bar'), barLine: $('barLine'), barName: $('barName'), barStrikes: $('barStrikes'), sheet: $('sheet'),
   actions: $('actions'), feedBtn: $('feedBtn'), sleepBtn: $('sleepBtn'), tray: $('tray'),
   dialog: $('dialog'), floats: $('floats'), debug: $('debug'), debugEgg: $('debugEgg'),
+  toys: $('toys'), reset: $('reset'),
 };
 let state = 'title';
 let hintTimer = 0;
@@ -180,7 +176,7 @@ function hint(text, secs = 0) {
 // Short-lived messages reuse the hint pill.
 function toast(text, secs = 3) { hint(text, secs); }
 
-function showDialog({ title, lines = [], button = 'OK', onClose }) {
+function showDialog({ title, lines = [], button = 'OK', onClose, cancel, onCancel }) {
   const d = ui.dialog;
   d.querySelector('h2').textContent = title;
   const ul = d.querySelector('ul');
@@ -190,9 +186,13 @@ function showDialog({ title, lines = [], button = 'OK', onClose }) {
     li.textContent = l;
     ul.appendChild(li);
   }
-  const btn = d.querySelector('button');
+  const btn = d.querySelector('button.ok');
   btn.textContent = button;
   btn.onclick = () => { d.classList.remove('show'); onClose?.(); };
+  const no = d.querySelector('button.cancel');
+  no.textContent = cancel || '';
+  no.style.display = cancel ? '' : 'none';
+  no.onclick = () => { d.classList.remove('show'); onCancel?.(); };
   d.classList.add('show');
 }
 
@@ -233,6 +233,11 @@ function go() {
   if (started) return;
   started = true;
   start();
+}
+function showTitle() {
+  started = false;
+  eggTaps = 0;
+  ui.title.classList.remove('hide');
 }
 // iOS only unlocks audio on a completed tap, so retry on every tap-release too.
 document.addEventListener('touchend', unlockAudio, { passive: true });
@@ -324,6 +329,7 @@ function spawnPetBlob(pet, pos) {
   const b = new Blob(typeOf(pet), world, { pos });
   b.pet = pet;
   world.blobs.push(b);
+  ensureBeds();
   return b;
 }
 
@@ -350,6 +356,7 @@ function restore() {
     if (ev.some((e) => e.type === 'poof')) poofed = pet;
   }
   persist();
+  for (const pet of list) checkUnlocks(pet);
   if (poofed) poofPet(poofed, true);
   else if (lines.length) showDialog({ title: 'While you were away', lines, button: 'OK!' });
 }
@@ -441,8 +448,11 @@ function onCareEvent(pet, e) {
       if (!e.nap) {
         toast(e.grumpy ? `${pet.name} woke up grumpy. 😾` : `Good morning, ${pet.name}! ☀️`, 3);
         b?.setExpr(e.grumpy ? { eyes: 'squint', mouth: 'frown' } : { eyes: 'happy', mouth: 'grin' }, 2);
-        if (b && !e.grumpy) b.v.y += 3;
+        for (const bb of blobsOf(pet)) hopOutOfBed(bb, e.grumpy ? 2 : 4);
       }
+      break;
+    case 'goodDay':
+      setTimeout(() => checkUnlocks(pet), 4500);
       break;
     case 'heal':
       toast(`✨ A perfect day! One of ${pet.name}'s strikes healed.`, 5);
@@ -464,6 +474,7 @@ function onCareEvent(pet, e) {
 function poofPet(pet, whileAway) {
   save.run.pets = pets().filter((p) => p !== pet);
   persist();
+  setTimeout(ensureBeds, 1400);
   const bl = blobsOf(pet);
   for (const b of bl) { b.setExpr({ eyes: 'happy', mouth: 'smile' }, 9); b.v.y += 4; }
   sfx.aww(0.8);
@@ -487,6 +498,7 @@ function poofPet(pet, whileAway) {
 // ---------- the blob card (bottom bar + sheet) ----------
 function setGameUI(on) {
   document.body.classList.toggle('raising', on);
+  if (on) { renderToys(); maybeDropGift(); }
   if (!on) { openSheet(false); ui.tray.classList.remove('show'); }
 }
 function openSheet(open) {
@@ -581,6 +593,7 @@ ui.feedBtn.addEventListener('click', () => {
   openSheet(false);
   fillTray(pet);
   ui.tray.classList.add('show');
+  document.body.classList.add('trayOpen');
 });
 
 function fillTray(pet) {
@@ -600,6 +613,9 @@ function fillTray(pet) {
   hint2.textContent = 'Tap a treat, or drag it onto your blob';
   ui.tray.appendChild(hint2);
 }
+
+new MutationObserver(() => document.body.classList.toggle('trayOpen', ui.tray.classList.contains('show')))
+  .observe(ui.tray, { attributes: true, attributeFilter: ['class'] });
 
 // Tap a food to toss it in; or drag it onto a blob.
 let foodDrag = null;
@@ -687,24 +703,54 @@ ui.sleepBtn.addEventListener('click', () => {
   const pet = current();
   if (!pet) return;
   ui.tray.classList.remove('show');
+  tryTuck(pet, false);
+});
+
+// Tuck in (from the Sleep button, or by dragging the blob into its bed).
+function tryTuck(pet, dragged) {
   const P = profileOf(pet);
   const r = tuck(pet.care, P.sleep, clock.now());
   const b = mainBlob(pet);
   if (!r.ok) {
     if (r.reason === 'asleep') toast(`${pet.name} is already asleep. 💤`, 2.5);
     else {
-      const st = status(pet.care, P.sleep, clock.now());
       toast(`${pet.name} isn't sleepy yet. Bedtime is ${formatMinutes(SLEEP[P.sleep].bed)}.`, 3);
-      if (st.napTime) toast('Nap time!', 2);
+      if (dragged && b) hopOutOfBed(b, 3.5);
     }
-    return;
+    return false;
   }
   for (const bb of blobsOf(pet)) { bb.wokeUntil = 0; bb.setExpr({ eyes: 'sleepy', mouth: 'o' }, 1.1); }
   sfx.yawn(typeOf(pet).voice);
   if (b) floatEmoji(b.c.clone().setY(b.c.y + b.Rs), r.kind === 'nap' ? '😴' : '🌙');
   toast(r.kind === 'nap' ? `Nap time for ${pet.name}. 😴` : `Night night, ${pet.name}! 💤`, 3);
   persist();
-});
+  return true;
+}
+
+// ---------- beds ----------
+function ensureBeds() {
+  for (const pet of pets()) {
+    if (!beds.has(pet.id)) beds.set(pet.id, new Bed(scene, typeOf(pet)));
+  }
+  for (const [id, bed] of beds) if (!pets().some((p) => p.id === id)) { bed.dispose(); beds.delete(id); }
+  placeBeds();
+}
+function placeBeds() {
+  let i = 0;
+  for (const bed of beds.values()) {
+    const z = world.zFar + bed.r + 0.35;
+    const side = i % 2 ? 1 : -1;
+    bed.place(side * (world.halfW(z) - bed.r - 0.25), z);
+    i++;
+  }
+}
+const bedOf = (pet) => pet && beds.get(pet.id);
+function hopOutOfBed(b, up = 4) {
+  const bed = bedOf(b.pet);
+  if (!bed || !bed.contains(b.c, 0.2)) { b.v.y += up * 0.6; return; }
+  const dx = -bed.pos.x, dz = 0.6 - bed.pos.z, d = Math.hypot(dx, dz) || 1;
+  b.v.set((dx / d) * 2.6, up, (dz / d) * 2.6);
+}
 
 // Poking a sleeping blob wakes it for a moment, grumpily.
 function pokedWhileAsleep(b) {
@@ -714,6 +760,161 @@ function pokedWhileAsleep(b) {
   b.setExpr({ eyes: 'squint', mouth: 'frown' }, 2.5);
   sfx.bleh(0.8);
   toast(`${b.pet.name} grumbles and dozes off again…`, 2.5);
+}
+
+// ---------- toys ----------
+let toyMode = 'hand';
+let stick = null;
+const balls = new Balls(world);
+const freezer = new Freezer(world);
+const unlocked = (id) => save.unlocks.includes(id);
+
+function renderToys() {
+  ui.toys.innerHTML = '';
+  for (const toy of TOYS) {
+    const btn = document.createElement('button');
+    const open = unlocked(toy.id);
+    const on = toy.id === 'stick' ? !!stick : toyMode === toy.id;
+    btn.className = 'toy' + (open ? '' : ' locked') + (on ? ' on' : '');
+    btn.dataset.toy = toy.id;
+    btn.setAttribute('aria-label', toy.name);
+    btn.innerHTML = `<span>${open ? toy.icon || toy.emoji : '🔒'}</span><small>${open ? toy.short : toy.good + (toy.good === 1 ? ' day' : ' days')}</small>`;
+    ui.toys.appendChild(btn);
+  }
+}
+ui.toys.addEventListener('click', (e) => {
+  const id = e.target.closest('[data-toy]')?.dataset.toy;
+  if (!id) return;
+  const toy = TOYS.find((t) => t.id === id);
+  ui.tray.classList.remove('show');
+  if (!unlocked(id)) {
+    toast(`🔒 ${toy.name}: unlocks after ${toy.good} great day${toy.good > 1 ? 's' : ''} of care (every meal and bedtime).`, 4);
+    return;
+  }
+  if (id === 'stick') {
+    if (stick) { stick.dispose(); stick = null; sfx.whoosh(); }
+    else { dropStick(); toast(toy.tip, 3.5); }
+  } else {
+    toyMode = toyMode === id ? 'hand' : id;
+    if (toyMode !== 'hand') toast(toy.tip, 3.5);
+  }
+  document.body.dataset.mode = toyMode;
+  renderToys();
+});
+function dropStick() {
+  stick = new Stick(world);
+  stick.pos.set(rnd(-0.6, 0.6), 2.5, (world.zMin + world.zMax) / 2 + 0.5);
+}
+
+// A toy (stick or ball) bonks a blob.
+function toyHit(b, p, s, impulse) {
+  if (b.care.asleep) { pokedWhileAsleep(b); return; }
+  b.poke(b.localDir(p), s);
+  if (impulse) b.jolt(impulse);
+  sfx.squish(b.type.voice * 1.1, 0.5);
+  if (b.pet && Math.random() < 0.3) nudgeMood(b.pet.care, 1);
+}
+
+// Fetch: blobs that are awake run to a thrown stick.
+function startFetch() {
+  for (const b of world.blobs) if (b.pet && !b.care.asleep && !b.frozen) b.fetchT = 5;
+}
+
+// Rubbing the feather on a blob.
+let tickleCool = 0;
+function tickle(b, point) {
+  if (performance.now() < tickleCool || b.frozen) return;
+  tickleCool = performance.now() + 220;
+  if (b.care.asleep) { pokedWhileAsleep(b); return; }
+  b.dent(b.localDir(point), 2);
+  b.selfWobble(0.25);
+  b.setExpr({ eyes: 'happy', mouth: 'grin', blush: 1 }, 0.8);
+  sfx.giggle(b.type.voice * (0.95 + Math.random() * 0.15));
+  if (Math.random() < 0.35) floatEmoji(b.c.clone().setY(b.c.y + b.Rs), Math.random() < 0.5 ? '😆' : '💕');
+  if (b.pet && Math.random() < 0.3) nudgeMood(b.pet.care, 1);
+}
+let featherEl = null;
+function moveFeather(x, y) {
+  if (!featherEl) {
+    featherEl = document.createElement('div');
+    featherEl.className = 'dragFood feather';
+    featherEl.textContent = '🪶';
+    document.body.appendChild(featherEl);
+  }
+  featherEl.style.left = x + 'px';
+  featherEl.style.top = y + 'px';
+}
+function hideFeather() { featherEl?.remove(); featherEl = null; }
+
+// ---------- presents: new toys arrive in a gift box ----------
+function checkUnlocks(pet) {
+  if (!pet) return;
+  for (const toy of TOYS) {
+    if (toy.good <= pet.care.goodDays && !unlocked(toy.id) && !save.gifts.includes(toy.id)) save.gifts.push(toy.id);
+  }
+  persist();
+  maybeDropGift();
+}
+let giftBox = null;
+function maybeDropGift() {
+  if (state !== 'raising' || giftBox || !save.gifts.length) return;
+  const z = (world.zMin + world.zMax) / 2 - 0.2;
+  giftBox = new GiftBox(world, 0, z, BOX_STYLES[Math.floor(Math.random() * BOX_STYLES.length)], 0);
+  giftBox.toy = save.gifts[0];
+  world.boxes.push(giftBox);
+  setTimeout(() => { sfx.chime(); toast('🎁 A present for a great day of care! Tap it 3 times.', 5); }, 900);
+}
+function tapGift(box) {
+  if (!box.tap()) return;
+  const toy = TOYS.find((t) => t.id === box.toy);
+  const p = box.root.position.clone().setY(0.6);
+  save.gifts = save.gifts.filter((id) => id !== toy.id);
+  if (!unlocked(toy.id)) save.unlocks.push(toy.id);
+  persist();
+  world.fx.confetti(p);
+  sfx.fanfare();
+  buzz(40);
+  giftBox = null;
+  if (toy.id === 'balls') for (let i = 0; i < 3; i++) setTimeout(() => balls.toss(camera, p.clone().add(new THREE.Vector3(rnd(-1, 1), 0, rnd(-0.5, 0.8)))), 300 + i * 200);
+  showDialog({ title: `${toy.emoji} New toy: ${toy.name}!`, lines: [toy.tip, 'Find it in the toy bar at the bottom.'], button: 'Yay!', onClose: () => setTimeout(maybeDropGift, 800) });
+  renderToys();
+}
+
+// ---------- reset: back to the start screen ----------
+ui.reset.addEventListener('click', () => {
+  if (state === 'title') return;
+  const names = pets().map((p) => p.name);
+  showDialog({
+    title: 'Start over?',
+    lines: [
+      names.length ? `${listJoin(names)} will float off to find a new home, and you'll pick a new egg.` : "You'll go back to the start and pick a new egg.",
+      "This can't be undone. Your unlocked toys stay.",
+    ],
+    button: 'Start over',
+    cancel: 'Keep playing',
+    onClose: resetRun,
+  });
+});
+function resetRun() {
+  for (const b of [...world.blobs]) { world.fx.smoke(b.c); removeBlob(b, false); }
+  for (const e of world.eggs) e.dispose();
+  world.eggs.length = 0;
+  for (const bx of world.boxes) bx.dispose();
+  world.boxes.length = 0;
+  giftBox = null;
+  if (stick) { stick.dispose(); stick = null; }
+  balls.clear();
+  toyMode = 'hand';
+  document.body.dataset.mode = 'hand';
+  sfx.whoosh();
+  save.run = { phase: 'eggs', eggs: null, pets: [] };
+  persist();
+  ensureBeds();
+  state = 'title';
+  setGameUI(false);
+  hint('');
+  renderToys();
+  setTimeout(showTitle, 500);
 }
 
 // ---------- hidden test panel ----------
@@ -740,6 +941,8 @@ ui.debug.addEventListener('click', (e) => {
       }
       break;
     case 'heal': if (pet) pet.care.strikes = 0; break;
+    case 'good': if (pet) { pet.care.goodDays++; checkUnlocks(pet); } break;
+    case 'toys': save.unlocks = TOYS.map((t) => t.id); renderToys(); break;
     case 'reset': clearSave(); clock.reset(); location.reload(); return;
     case 'close': toggleDebug(false); return;
   }
@@ -848,9 +1051,42 @@ canvas.addEventListener('pointerdown', (e) => {
     const egg = world.eggs.find((g) => g.hitTest(raycaster));
     if (egg) { tapEgg(egg); return; }
   }
+  const box = world.boxes.find((bx) => bx.hitTest(raycaster));
+  if (box) { tapGift(box); return; }
   const hit = pickBlob(ray);
-  if (hit) pokedWhileAsleep(hit.blob);
   const entry = { x0: e.clientX, y0: e.clientY, t0: performance.now(), hist: [] };
+  if (state === 'raising' && toyMode === 'balls') {
+    balls.toss(camera, hit ? hit.point : ray.intersectPlane(floorPlane, new THREE.Vector3()) || new THREE.Vector3());
+    return;
+  }
+  if (state === 'raising' && toyMode === 'freeze') {
+    const target = hit ? hit.point : ray.intersectPlane(floorPlane, new THREE.Vector3());
+    if (target) freezer.beam(camera, target);
+    if (hit && !hit.blob.frozen) {
+      if (hit.blob.care.asleep) toast(`Shh… ${hit.blob.pet?.name || 'they'} is sleeping. 💤`, 2.5);
+      else { freezer.freeze(hit.blob); for (const [id, p] of pointers) if (p.blob === hit.blob) pointers.delete(id); }
+    }
+    return;
+  }
+  if (state === 'raising' && toyMode === 'feather') {
+    entry.feather = true;
+    pointers.set(e.pointerId, entry);
+    moveFeather(e.clientX, e.clientY);
+    if (hit) tickle(hit.blob, hit.point);
+    return;
+  }
+  if (hit && hit.blob.frozen) { freezer.crack(hit.blob); return; }
+  if (stick && !stick.held && stick.hitTest(raycaster)) {
+    const p = ray.intersectPlane(floorPlane, new THREE.Vector3()) || stick.pos.clone();
+    entry.stick = true;
+    entry.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.45);
+    stick.grab(p.setY(0.45));
+    entry.stickFrom = stick.pos.clone();
+    entry.hist.push({ t: entry.t0, p: stick.pos.clone() });
+    pointers.set(e.pointerId, entry);
+    return;
+  }
+  if (hit) pokedWhileAsleep(hit.blob);
   if (hit) {
     entry.blob = hit.blob;
     entry.grab = hit.blob.startGrab(e.pointerId, hit.point);
@@ -869,6 +1105,23 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
   updatePointerWorld(ray);
+  if (entry.feather) {
+    moveFeather(e.clientX, e.clientY);
+    const h = pickBlob(ray);
+    if (h) tickle(h.blob, h.point);
+    return;
+  }
+  if (entry.stick && stick?.held) {
+    const sp = ray.intersectPlane(entry.plane, new THREE.Vector3());
+    if (!sp) return;
+    sp.x = clamp(sp.x, -world.halfW(sp.z), world.halfW(sp.z));
+    sp.z = clamp(sp.z, world.zMin, world.zMax);
+    stick.held.target.copy(sp);
+    const now = performance.now();
+    entry.hist.push({ t: now, p: sp });
+    while (entry.hist.length > 2 && now - entry.hist[0].t > 100) entry.hist.shift();
+    return;
+  }
   if (!entry.grab) return;
   const p = ray.intersectPlane(entry.plane, new THREE.Vector3());
   if (!p) return;
@@ -892,6 +1145,22 @@ function endPointer(e) {
   if (!entry) return;
   const now = performance.now();
   const isTap = now - entry.t0 < 280 && Math.hypot(e.clientX - entry.x0, e.clientY - entry.y0) < 12;
+  if (entry.feather) { hideFeather(); return; }
+  if (entry.stick) {
+    if (!stick?.held) return;
+    let fling = null;
+    if (entry.hist.length >= 2) {
+      const a = entry.hist[0], z = entry.hist[entry.hist.length - 1];
+      const dt = Math.max(0.016, (z.t - a.t) / 1000);
+      fling = z.p.clone().sub(a.p).divideScalar(dt);
+      if (now - z.t > 120) fling.set(0, 0, 0);
+      fling.clampLength(0, 12);
+    }
+    const carried = stick.pos.distanceTo(entry.stickFrom) > 1.2;
+    stick.release(fling);
+    if (stick.flying || carried) startFetch();
+    return;
+  }
   if (entry.grab) {
     const b = entry.blob;
     if (!world.blobs.includes(b)) return;
@@ -906,6 +1175,12 @@ function endPointer(e) {
     const doubleTap = isTap && lastTap.blob === b && now - lastTap.t < 350;
     lastTap = isTap ? { blob: doubleTap ? null : b, t: now } : { blob: null, t: 0 };
     b.endGrab(entry.grab, { tap: isTap, fling, doubleTap });
+    // dropped into its bed: tuck in
+    // let go over its bed (judged by the ground under your finger): tuck in
+    const bed = bedOf(b.pet);
+    const under = setRay(e).intersectPlane(floorPlane, new THREE.Vector3());
+    const overBed = bed && ((under && bed.contains(under, 0.15)) || bed.contains(b.c, -0.1));
+    if (!isTap && overBed && b.pet && !b.care.asleep && (!fling || fling.length() < 3)) tryTuck(b.pet, true);
   } else if (isTap && state !== 'title') {
     floorThump(setRay(e));
   }
@@ -1006,6 +1281,55 @@ function pairForces() {
   }
 }
 
+// Sleeping blobs snuggle into their bed; blobs chasing a thrown stick run to it.
+function goalForces() {
+  for (const b of world.blobs) {
+    if (b.frozen || b.grabs.length) continue;
+    let goal = null, k = 0;
+    const bed = bedOf(b.pet);
+    if (b.care.asleep && bed) { goal = bed.pos; k = 30; }
+    else if (b.fetchT > 0 && stick && !stick.held) { goal = stick.pos; k = 9; }
+    if (!goal) continue;
+    const dx = goal.x - b.c.x, dz = goal.z - b.c.z, d = Math.hypot(dx, dz);
+    if (d < 0.05) continue;
+    const pull = Math.min(d, 1.2) * k;
+    b.extA.x += (dx / d) * pull - b.v.x * 4;
+    b.extA.z += (dz / d) * pull - b.v.z * 4;
+  }
+}
+
+function updateToys(dt, t) {
+  const live = world.blobs;
+  stick?.update(dt, live, toyHit);
+  balls.update(dt, live, toyHit);
+  freezer.update(dt, live);
+  for (const b of live) {
+    // little hops on the way to bed or the stick
+    const bed = bedOf(b.pet);
+    const goal = b.care.asleep && bed ? bed.pos : b.fetchT > 0 && stick ? stick.pos : null;
+    if (b.fetchT > 0) {
+      b.fetchT -= dt;
+      if (stick && Math.hypot(stick.pos.x - b.c.x, stick.pos.z - b.c.z) < b.Rs + 0.45 && !stick.held) {
+        b.fetchT = 0;
+        b.setExpr({ eyes: 'happy', mouth: 'grin' }, 1.6);
+        b.v.y += 3.5;
+        sfx.giggle(b.type.voice);
+        floatEmoji(b.c.clone().setY(b.c.y + b.Rs), '🪵');
+        if (b.pet) nudgeMood(b.pet.care, 2);
+      }
+    }
+    if (goal && b.grounded && !b.grabs.length && !b.frozen) {
+      b.hopT = (b.hopT ?? 0) - dt;
+      const d = Math.hypot(goal.x - b.c.x, goal.z - b.c.z);
+      if (b.hopT <= 0 && d > 0.5) { b.hopT = 0.45; b.v.y += b.care.asleep ? 2.2 : 3; }
+    }
+  }
+  for (const pet of pets()) {
+    const bed = bedOf(pet), b = mainBlob(pet);
+    bed?.update(dt, b, !!b?.care.asleep && bed.contains(b.c, 0.3));
+  }
+}
+
 function checkMerges() {
   const bl = world.blobs;
   for (let i = 0; i < bl.length; i++) for (let j = i + 1; j < bl.length; j++) {
@@ -1029,18 +1353,20 @@ function loop(now) {
 
   world.obstacles.length = 0;
   for (const g of world.eggs) if (g.state !== 'puff') world.obstacles.push(g.obstacle);
+  for (const bx of world.boxes) if (bx.solid) world.obstacles.push(bx.obstacle);
 
-  for (const b of world.blobs) b.preFrame(dt, t);
+  for (const b of world.blobs) if (!b.frozen) b.preFrame(dt, t);
   acc += dt;
   let steps = 0;
   while (acc >= SUB && steps < 6) {
     pairForces();
-    for (const b of world.blobs) b.step(SUB, t);
+    goalForces();
+    for (const b of world.blobs) if (!b.frozen) b.step(SUB, t);
     acc -= SUB;
     steps++;
   }
   if (steps === 6) acc = 0;
-  for (const b of world.blobs) b.postFrame(dt, t, camera);
+  for (const b of world.blobs) if (!b.frozen) b.postFrame(dt, t, camera);
   checkMerges();
   for (const b of [...world.blobs]) if (!b.isStable()) { console.warn('unstable blob reset', b.type.id); removeBlob(b, true); }
 
@@ -1049,10 +1375,16 @@ function loop(now) {
     g.update(dt);
     if (g.done) { g.dispose(); world.eggs.splice(i, 1); }
   }
+  for (let i = world.boxes.length - 1; i >= 0; i--) {
+    const bx = world.boxes[i];
+    bx.update(dt);
+    if (bx.done) { bx.dispose(); world.boxes.splice(i, 1); }
+  }
+  updateToys(dt, t);
   sky.update(minutesOfDay(clock.now()) / 60, t, { hw: world.hwFar + 1, zMin: world.zMin - 1, zMax: world.zMax });
   careTick(dt, t);
   world.fx.update(dt);
-  for (const c of decor.clouds) c.position.y = c.userData.baseY + Math.sin(t * 0.8 + c.userData.phase) * 0.06;
+  for (const c of decor.clouds) { c.position.y = c.userData.baseY + Math.sin(t * 0.8 + c.userData.phase) * 0.06; c.position.x += dt * 0.05; if (c.position.x > world.hwFar * 3.2) c.position.x = -world.hwFar * 3.2; }
   if (hintTimer > 0) { hintTimer -= dt; if (hintTimer <= 0) hint(''); }
 
   renderer.render(scene, camera);
@@ -1091,4 +1423,9 @@ window.__squishy = {
   clear() { for (const b of [...world.blobs]) removeBlob(b, false); },
   shake: shakeAll,
   project,
+  get toyMode() { return toyMode; },
+  get stick() { return stick; },
+  balls, beds, bedOf,
+  get boxes() { return world.boxes; },
+  reset: resetRun,
 };

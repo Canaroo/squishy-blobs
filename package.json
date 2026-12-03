@@ -1,6 +1,6 @@
 {
   "name": "squishy-blobs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Unwrap a mystery box, meet a squishy blob. Phone-first 3D toy built on three.js.",
   "type": "module",

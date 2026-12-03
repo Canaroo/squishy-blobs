@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#ffe0ef">
+  <meta name="theme-color" content="#bfe8ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -24,9 +24,11 @@
   <div id="hint"></div>
   <div id="clockPill"></div>
   <button id="mute" aria-label="Sound on or off">🔊</button>
+  <button id="reset" aria-label="Start over">🔄</button>
   <div id="floats"></div>
 
   <div id="tray" aria-label="Treats"></div>
+  <div id="toys" aria-label="Toys"></div>
   <div id="actions">
     <button id="feedBtn" aria-label="Feed">🍓<small>Feed</small></button>
     <button id="sleepBtn" aria-label="Sleep">🌙<small>Sleep</small></button>
@@ -42,7 +44,7 @@
   </div>
 
   <div id="dialog" role="dialog">
-    <div class="box"><h2></h2><ul></ul><button></button></div>
+    <div class="box"><h2></h2><ul></ul><div class="btns"><button class="cancel"></button><button class="ok"></button></div></div>
   </div>
 
   <div id="debug">
@@ -50,6 +52,7 @@
     <div class="row"><button data-dbg="x1">×1</button><button data-dbg="x60">×60</button><button data-dbg="x144">×144</button></div>
     <div class="row"><button data-dbg="meal">Next meal</button><button data-dbg="bed">Bedtime</button><button data-dbg="morning">Morning</button></div>
     <div class="row"><button data-dbg="strike">+ Strike</button><button data-dbg="heal">Heal</button><button data-dbg="reset">Reset all</button></div>
+    <div class="row"><button data-dbg="good">+ Great day</button><button data-dbg="toys">All toys</button></div>
   </div>
 
   <div id="title">
@@ -59,7 +62,7 @@
     </div>
     <div class="gift" id="debugEgg">🥚</div>
     <div class="go">Tap to start</div>
-    <div class="note">Pick an egg · look after your blob each day</div>
+    <div class="note">Pick an egg · raise your blob on the ranch</div>
   </div>
 
   <script type="module" src="js/main.js"></script>
