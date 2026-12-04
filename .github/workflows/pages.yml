@@ -24,8 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Unit tests (care, growth, cards)
-        run: node --test tests/care.test.mjs tests/growth.test.mjs tests/cards.test.mjs
+      - name: Unit tests (care, growth, cards, speech)
+        run: node --test tests/care.test.mjs tests/growth.test.mjs tests/cards.test.mjs tests/speech.test.mjs
 
   deploy:
     needs: test
@@ -35,10 +35,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Collect the game files
         run: |
           mkdir _site
-          cp -r index.html css js assets vendor CREDITS.md _site/
+          cp -r index.html manifest.webmanifest sw.js css js assets vendor CREDITS.md _site/
+          node tools/build-sw.mjs _site "${GITHUB_SHA::12}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

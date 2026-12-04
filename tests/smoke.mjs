@@ -112,6 +112,7 @@ await page.reload();
 await wait(1000);
 await shot('0-title');
 await screen(`__squishy.forceNext('wibble')`);
+await screen('__squishy.stayPut(true)'); // no wandering off on their own during the care checks
 await page.tap('#title .go');
 await wait(2600);
 check(await screen('__squishy.world.eggs.length') === 3, 'three eggs drop in');
@@ -151,6 +152,12 @@ await screen(`__squishy.debug('bed')`);
 await wait(1200);
 check(await screen('__squishy.status().sleepy'), 'sleepy at bedtime');
 check(await screen('__squishy.beds.size') === 1, 'the blob has its own bed');
+// sleepy on the farm: it heads into the house by itself
+const pollFor = async (expr, secs = 20) => { for (let k = 0; k < secs * 2 && !(await screen(expr)); k++) await wait(500); return screen(expr); };
+check(await pollFor(`__squishy.places()[0] === 'house'`, 30), 'sleepy: walks into the house on its own');
+await page.tap('#placeBtn');
+await wait(1200);
+check(await screen('__squishy.view') === 'house' && await screen('__squishy.world.blobs.length') === 1, 'the House button shows it indoors, by its bed');
 // drag the blob into its bed to tuck it in
 {
   const from = await blobScreen(0);
@@ -186,12 +193,13 @@ check(await screen('__squishy.status().day') === 2, 'restored on day 2');
 // the new day was saved as it happened, so a quick reload has nothing new to report
 check(!(await screen('document.getElementById("dialog").classList.contains("show")')), 'no repeated away summary right after a reload');
 
-// ---- ranch toys ----
-await wait(1500);
+// ---- ranch toys (out on the farm) ----
+check(await screen('__squishy.view') === 'house', 'woke up indoors: the game opens in the house');
+await screen(`__squishy.setView('farm'); __squishy.moveTo(0, 'farm')`);
+await wait(2500);
+check(await screen('__squishy.view') === 'farm' && await screen('__squishy.world.blobs.length') === 1, 'out on the farm for some toys');
 await screen(`__squishy.debug('good')`);
-let gift = false;
-for (let i = 0; i < 12 && !gift; i++) { await wait(400); gift = await screen('__squishy.boxes.some(b => b.state === "idle")'); }
-check(gift, 'a great day brings a present');
+check(await pollFor('__squishy.boxes.some(b => b.state === "idle")', 15), 'a great day brings a present');
 for (let i = 0; i < 3; i++) {
   const bp = await screen('__squishy.project(__squishy.boxes[0].root.position.clone().setY(0.4))');
   await page.touchscreen.tap(bp.x, bp.y);
@@ -207,15 +215,16 @@ check(await screen('__squishy.save.unlocks.includes("balls")'), 'balls saved as 
 await page.tap('[data-toy="stick"]', { force: true });
 await wait(2200);
 check(!!(await screen('__squishy.stick')), 'stick drops into the pen');
-{
+for (let k = 0; k < 2 && !(await screen('__squishy.world.blobs[0].fetchT > 0')); k++) { // one retry: a slow frame can eat the fling
+  await wait(k * 1500);
   const sp = await screen('__squishy.project(__squishy.stick.pos)');
   await page.mouse.move(sp.x, sp.y);
   await page.mouse.down();
   await page.mouse.move(sp.x + 10, sp.y - 20, { steps: 4 });
   await page.mouse.move(sp.x + 90, sp.y - 200, { steps: 4 });
   await page.mouse.up();
+  await wait(200);
 }
-await wait(200);
 check(await screen('__squishy.world.blobs[0].fetchT > 0'), 'throwing the stick starts a game of fetch');
 await wait(2500);
 await shot('10-fetch');
@@ -303,7 +312,6 @@ await wait(1500);
 check(await screen('__squishy.world.blobs[0].R') > r0 * 1.04, 'growing makes the blob bigger');
 check(await screen('__squishy.pets()[0].growth.steps') === 1, 'growth is saved on the pet');
 await screen(`__squishy.debug('day4')`);
-const pollFor = async (expr, secs = 20) => { for (let k = 0; k < secs * 2 && !(await screen(expr)); k++) await wait(500); return screen(expr); };
 check(await pollFor(`__squishy.boxes.some((b) => b.toy === 'friend' && b.state === 'idle')`), 'day 4 brings a shiny present');
 for (let i = 0; i < 3; i++) {
   const bp = await screen(`__squishy.project(__squishy.boxes.find((b) => b.toy === 'friend').root.position.clone().setY(0.4))`);
@@ -418,6 +426,65 @@ await page.tap('#homeBtn');
 await wait(2500);
 check(await screen('__squishy.state') === 'raising' && await screen('__squishy.pets().length === 1 && __squishy.world.blobs.length === 1'), 'the live blob is waiting after the playground');
 
+
+// ---- the house, the hamster wheel and word bubbles ----
+check(await screen('__squishy.view') === 'farm', 'the run starts on the farm');
+{
+  const cp = await screen('__squishy.project(__squishy.cottageSpot())');
+  await page.touchscreen.tap(cp.x, cp.y);
+  await wait(1200);
+}
+check(await screen('__squishy.view') === 'house', 'tapping the cottage goes into the house');
+check(await screen('__squishy.world.blobs.length') === 0 && /outside/.test(await screen('document.getElementById("barName").textContent')), 'the blob stays outside, and its card says so');
+await shot('21-house');
+await page.tap('#placeBtn');
+await wait(1200);
+check(await screen('__squishy.view') === 'farm' && await screen('__squishy.world.blobs.length') === 1, 'the Farm button goes back out');
+{
+  const from = await blobScreen(0);
+  const to = await screen('__squishy.project(__squishy.wheelSpot().setY(0.4))');
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 20 });
+  await wait(500);
+  await page.mouse.up();
+}
+check(await pollFor('!!__squishy.wheelRunner', 5), 'dropped into the hamster wheel: it starts running');
+await wait(2500);
+const runner = (await health())[0];
+check(runner.stable && Math.hypot(runner.x - (await screen('__squishy.wheelSpot().x')), runner.z - (await screen('__squishy.wheelSpot().z'))) < 0.5, 'runs inside the wheel and stays stable');
+await shot('22-wheel');
+await screen(`__squishy.say(0, 'happy')`);
+await wait(300);
+check(await screen('document.querySelectorAll("#floats .say").length') >= 1 && (await screen('__squishy.sayings()')).every((t) => t && !t.includes('{')), 'blobs say things in word bubbles');
+await page.tap('#barLine');
+await wait(400);
+check(/Baby talk|First words|Sentences/.test(await screen('document.getElementById("sheet").textContent')), 'the card shows how the blob talks');
+await page.tap('#barLine');
+await wait(300);
+// carry the blob through the farm gate: you both go inside
+{
+  const from = await blobScreen(0);
+  const to = await screen('__squishy.project(__squishy.doorSpot().setY(0.3))');
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 20 });
+  await wait(500);
+  await page.mouse.up();
+}
+await wait(1200);
+check(await screen('__squishy.view') === 'house' && await screen('__squishy.places()[0]') === 'house' && await screen('__squishy.world.blobs.length') === 1, 'carried through the gate into the house');
+await screen('__squishy.watchTv(0)');
+check(await pollFor('__squishy.tvOn', 15), 'on the couch: the TV comes on');
+await wait(800);
+await shot('23-tv');
+await screen(`__squishy.moveTo(0, 'farm')`);
+check(await pollFor(`__squishy.places()[0] === 'farm'`, 15), 'walks out through the door to the farm');
+await page.reload();
+await wait(1200);
+await page.tap('#title .go');
+await wait(2000);
+check(await screen('__squishy.view') === 'farm' && await screen('__squishy.world.blobs.length') === 1, 'where each blob is, is saved');
 
 check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 await browser.close();
