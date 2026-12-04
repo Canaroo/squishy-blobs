@@ -168,21 +168,74 @@ function trough(woodMat) {
   return g;
 }
 
+// The blobs' cottage: tap it to go inside.
+function cottage() {
+  const g = new THREE.Group();
+  const W = 2.2, D = 1.6, H = 1.25;
+  const walls = new THREE.Mesh(new RoundedBoxGeometry(W, H, D, 2, 0.05), std('#fff1df'));
+  walls.position.y = H / 2;
+  g.add(walls);
+  const roofMat = std('#ff7e9e', { roughness: 0.7 });
+  const R = 0.85, slope = Math.hypot(W / 2, R) + 0.18;
+  for (const s of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(slope, 0.12, D + 0.35), roofMat);
+    r.position.set(s * W / 4, H + R / 2 + 0.02, 0);
+    r.rotation.z = -s * Math.atan2(R, W / 2);
+    g.add(r);
+  }
+  const gable = new THREE.Shape();
+  gable.moveTo(-W / 2, 0); gable.lineTo(W / 2, 0); gable.lineTo(0, R); gable.closePath();
+  const gab = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: D - 0.02, bevelEnabled: false }), std('#fff1df'));
+  gab.position.set(0, H - 0.01, -D / 2 + 0.01);
+  g.add(gab);
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.22), std('#c9785a'));
+  chimney.position.set(W * 0.28, H + R * 0.75, -0.2);
+  g.add(chimney);
+  const front = D / 2 + 0.01;
+  const door = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.85, 0.06, 2, 0.03), std('#b9774a'));
+  door.position.set(0, 0.425, front);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), std('#ffd25e', { metalness: 0.5 }));
+  knob.position.set(0.15, 0.42, front + 0.04);
+  g.add(door, knob);
+  const glass = std('#ffe9a8', { emissive: '#ffcf6b', emissiveIntensity: 0.25, roughness: 0.3 });
+  for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.34), glass);
+    w.position.set(s * 0.68, 0.72, front + 0.02);
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.03), std('#ffffff'));
+    f.position.set(s * 0.68, 0.72, front);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.12), std('#8fd36b'));
+    box.position.set(s * 0.68, 0.48, front + 0.06);
+    g.add(f, w, box);
+  }
+  // stepping stones down to the fence
+  const stone = std('#e9e2d6', { roughness: 1 });
+  for (let i = 0; i < 3; i++) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.04, 10), stone);
+    st.position.set(i % 2 ? 0.08 : -0.06, 0.02, front + 0.35 + i * 0.38);
+    st.scale.z = 0.7;
+    g.add(st);
+  }
+  return g;
+}
+
 export class Ranch {
   constructor(scene) {
     this.scene = scene;
+    this.group = new THREE.Group(); // everything on the farm, hidden while you are indoors
+    scene.add(this.group);
     this.wood = std('#ffffff', { map: woodTexture() });
     this.postGeo = new THREE.BoxGeometry(0.13, 0.75, 0.13);
     this.capGeo = new THREE.ConeGeometry(0.1, 0.1, 4);
     this.railGeo = new THREE.BoxGeometry(1, 0.08, 0.05);
     this.fence = new THREE.Group();
-    scene.add(this.fence);
+    this.group.add(this.fence);
     this.barn = barn();
     this.tree = tree();
     const straw = strawTexture();
     this.bales = [hayBale(straw), hayBale(straw), hayBale(straw)];
     this.trough = trough(this.wood);
-    scene.add(this.barn, this.tree, this.trough, ...this.bales);
+    this.cottage = cottage();
+    this.group.add(this.barn, this.tree, this.trough, this.cottage, ...this.bales);
 
     // rolling hills on the horizon
     this.hills = new THREE.Group();
@@ -192,7 +245,7 @@ export class Ranch {
       h.userData = { x: (i - 2.5) * 6.5 + rnd(-1.5, 1.5), sx: rnd(5, 8), sy: rnd(1.4, 2.6), dz: rnd(0, 4) };
       this.hills.add(h);
     }
-    scene.add(this.hills);
+    this.group.add(this.hills);
 
     // flowers: instanced little blooms on short stems
     const n = 70;
@@ -205,7 +258,11 @@ export class Ranch {
       this.flowers.setColorAt(i, c.set(cols[i % cols.length]));
       this.flowerSeeds.push([Math.random(), Math.random(), rnd(0.7, 1.3)]);
     }
-    scene.add(this.flowers, this.stems);
+    this.group.add(this.flowers, this.stems);
+  }
+
+  hitCottage(raycaster) {
+    return this.group.visible && raycaster.intersectObject(this.cottage, true).length > 0;
   }
 
   // Lay everything out around the play area that the camera framing produced.
@@ -260,7 +317,10 @@ export class Ranch {
     this.barn.position.set(hw * 0.5 + 0.6, 0, zBack - 3.6);
     this.barn.rotation.y = -0.25;
     this.tree.position.set(-hw * 0.8 - 0.4, 0, zBack - 2.8);
-    this.trough.position.set(-hw * 0.05 - 0.4, 0, zBack - 0.9);
+    this.trough.position.set(hw * 0.2, 0, zBack - 0.9);
+    // the blobs' cottage, just behind the back fence on the left, with a path to the fence
+    this.cottage.position.set(-hw * 0.42, 0, zBack - 1.5);
+    this.gate = new THREE.Vector3(-hw * 0.42, 0, world.zFar + 0.35);
     this.trough.rotation.y = 0.08;
     this.bales[0].position.set(hw * 0.45 - 1.3, 0, zBack - 1.4);
     this.bales[0].rotation.y = 0.3;

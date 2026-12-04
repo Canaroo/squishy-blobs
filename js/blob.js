@@ -339,6 +339,7 @@ export class Blob {
     this.age = 0;
     this.near = [];
     this.leaving = false;
+    this.lookAt = null;
     this.spawnT = 0;
 
     // geometry & mesh
@@ -646,7 +647,7 @@ export class Blob {
       // gift boxes (upright cylinders)
       for (let o = 0; o < obstacles.length; o++) {
         const ob = obstacles[o];
-        if (py > ob.h) continue;
+        if (py > ob.h || ob.skip === this || (ob.soft && this.grabs.length)) continue; // the wheel's runner is inside it; you can carry a blob in
         const ox = px - ob.x, oz = pz - ob.z, od = ox * ox + oz * oz;
         if (od < ob.r * ob.r) {
           const s = ob.r / (Math.sqrt(od) || 1);
@@ -857,7 +858,7 @@ export class Blob {
     this.blink = Math.min(1, this.blink + dt * 9);
 
     // what to look at: nearest finger, else the camera, with a little wander
-    const pf = this.world.pointerWorld;
+    const pf = this.world.pointerWorld || this.lookAt; // a finger wins; else something to watch (the TV)
     if (pf) this.lookTarget.lerp(pf, Math.min(1, dt * 10));
     else this.lookTarget.lerp(_v.copy(camera.position).add(_w.set(Math.sin(t * 0.7 + this.R * 5) * 2, Math.sin(t * 0.43) * 0.6, 0)), Math.min(1, dt * 3));
 

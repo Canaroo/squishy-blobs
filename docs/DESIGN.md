@@ -456,6 +456,31 @@ The blobs live on a cozy little farm ranch so the screen feels like a real place
   back on the card to put it away. 🏠 Back returns to whatever you were doing.
 - **Bestie colours** now blend round the colour wheel (pink + teal makes violet rather than grey).
 
+## 13e. The house, the wheel and word bubbles (stage 4, as built)
+
+- **Two places:** the farm and the blobs' house (a cottage just behind the back fence). You look
+  at one at a time, through the same camera: tap the cottage or the 🏡 House button to go in, the
+  door or 🌾 Farm to go out. Each blob is in one place (saved as `pet.place`). The house is mostly
+  empty for now (things to put in it come later): wooden floor, wallpaper, windows that show the
+  sky outside, a rug, the **beds** (moved in from the farm), a **couch** and a **TV**.
+- **On their own:** sleepy and asleep blobs walk to the gate and go in to bed; awake blobs indoors
+  wander back out after a while; a bored blob (untouched for a while) sits on the couch and watches
+  TV (the TV comes on, its eyes follow the show) for half a minute or so; a happy blob with energy
+  runs on the **hamster wheel** on the farm for 7 to 12 seconds (the wheel spins with it, a bit
+  of mood). Blobs elsewhere move on a slower timer and come in through the door if you are
+  watching. Drag a blob through the gate or door to carry it (you go with it), or into the wheel.
+  Choosing a blob's chip, or feeding it, takes you to where it is. The card photo and the
+  friendship bubble gather everyone first.
+- **Word bubbles:** `js/speech.js` picks a line by mood and age: baby talk on days 1–2, first
+  words from day 3, sentences from day 6, plus lines from traits and lines to friends (with their
+  name). Never the same line twice in a row, at most one every 7 seconds per blob. Moods: hungry,
+  sleepy, sad, grumpy, happy, bored, liked/disliked food, fling, poke, wheel, TV, going in or out,
+  good night, good morning, friend and reply. The card sheet shows the talking stage and how many
+  things the blob can say.
+- **Installable app:** a web app manifest and icon, and a service worker that saves every file of
+  a release so the game opens offline. Updates download in the background and switch on at the
+  next launch (a toast says when one is ready).
+
 ---
 
 ## 14. Open questions
